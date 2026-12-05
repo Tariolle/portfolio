@@ -28,7 +28,7 @@ const external = /^https?:\/\//.test(href);
   rel={external ? "noreferrer" : undefined}
   {...rest}
 >
-  <slot />
+  <span class="button-label"><slot /></span>
   {arrow !== "none" && <span class:list={["button-arrow", `button-arrow--${arrow}`]} aria-hidden="true">{glyphs[arrow]}</span>}
 </a>
 
@@ -69,6 +69,14 @@ const external = /^https?:\/\//.test(href);
 
 .button:focus-visible {
   outline-color: var(--button-focus, var(--signal));
+}
+
+/* Trim the label to its capital height so flex centering centers the letters themselves,
+   not a line box that carries extra room for descenders. */
+.button-label,
+.button-arrow {
+  display: inline-block;
+  text-box: trim-both cap alphabetic;
 }
 
 .button-arrow {
