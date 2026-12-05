@@ -2,6 +2,7 @@
 import { getImage, Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
 import LockInChart from "./LockInChart.astro";
+import RoseDiagram from "./RoseDiagram.astro";
 
 interface Props {
   item: CollectionEntry<"work">;
@@ -23,12 +24,12 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
 ---
 
 <article
-  class:list={["card", { "card--feature": feature, "card--text": !visual }]}
+  class:list={["card", { "card--feature": feature }]}
   aria-labelledby={titleId}
   data-work-item
 >
   {visual && (
-    <figure class="card-figure">
+    <figure class:list={["card-figure", { "card-figure--rose": visual.diagram === "rose-architecture" }]}>
       <div
         class:list={["card-media", `plate-${visual.plate}`, { "chart-media": visual.panels || visual.diagram === "ots-lock-in" }]}
         style={`--ratio:${visual.ratio}`}
@@ -80,6 +81,11 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
             sizes={sizes}
             loading="lazy"
           />
+        ) : visual.diagram === "rose-architecture" ? (
+          <>
+            <RoseDiagram />
+            <span class="sr-only">{visual.alt}</span>
+          </>
         ) : null}
       </div>
       <figcaption>
@@ -149,14 +155,13 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   align-items: stretch;
 }
 
-.card--text {
-  grid-column: 1 / -1;
-  grid-template: auto / 1fr;
-}
-
 /* Media */
 .card-figure {
   margin: 0;
+}
+
+.card-figure--rose {
+  container: rose-figure / inline-size;
 }
 
 .card-media {
@@ -165,6 +170,12 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   aspect-ratio: var(--ratio);
   border-radius: 14px;
   isolation: isolate;
+}
+
+@container rose-figure (max-width: 33rem) {
+  .card-media {
+    aspect-ratio: auto;
+  }
 }
 
 .plate-white {
@@ -468,15 +479,6 @@ figcaption {
 
 .card-links a:focus-visible {
   outline-color: var(--signal-on-ink);
-}
-
-@media (min-width: 901px) {
-  /* The first card spans both columns, so even cards start a row. */
-  .card:nth-child(even):has(+ .card--text:last-child) {
-    grid-column: 1 / -1;
-    grid-template: auto / repeat(2, minmax(0, 1fr));
-    align-items: center;
-  }
 }
 
 @media (max-width: 1100px) {
