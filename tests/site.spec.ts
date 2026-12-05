@@ -97,6 +97,32 @@ test("the header name folds on scroll while its height stays fixed", async ({ pa
   await expect(header).not.toHaveClass(/is-compact/);
 });
 
+test("the section underline follows navigation direction", async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, "desktop navigation only");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#work");
+
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  const work = nav.getByRole("link", { name: "Work" });
+  const about = nav.getByRole("link", { name: "About" });
+  const origins = () => Promise.all([work, about].map((link) => link.evaluate((anchor) =>
+    parseFloat(getComputedStyle(anchor, "::after").transformOrigin) > 0 ? "right" : "left",
+  )));
+
+  await expect(work).toHaveAttribute("aria-current", "location");
+  await expect.poll(origins).toEqual(["left", "left"]);
+
+  await about.click();
+  await page.mouse.move(0, 0);
+  await expect(about).toHaveAttribute("aria-current", "location");
+  await expect.poll(origins).toEqual(["right", "left"]);
+
+  await page.locator("#work").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+  await expect(work).toHaveAttribute("aria-current", "location");
+  await expect.poll(origins).toEqual(["right", "left"]);
+  await page.screenshot({ path: testInfo.outputPath("section-underline.png"), animations: "disabled" });
+});
+
 test("internal links and the CV resolve", async ({ page, request }) => {
   await page.goto("/");
   const hrefs = await page.locator("a[href]").evaluateAll((links) =>

@@ -82,21 +82,35 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 
   // Highlight the section currently under the header.
   const sectionLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav-section]"));
-  const sections = sectionLinks
-    .map((link) => document.getElementById(link.dataset.navSection ?? ""))
-    .filter((section): section is HTMLElement => section !== null);
+  const sections = sectionLinks.map((link) => document.getElementById(link.dataset.navSection ?? ""));
 
-  if (sections.length) {
+  if (sections.some(Boolean)) {
     let frame = 0;
+    let activeIndex = -1;
     const updateActiveSection = () => {
       frame = 0;
       const threshold = window.innerHeight * 0.4;
-      const active = sections.filter((section) => section.getBoundingClientRect().top <= threshold).at(-1)?.id;
-      sectionLinks.forEach((link) => {
-        const isActive = link.dataset.navSection === active;
+      let nextIndex = -1;
+      let closestTop = -Infinity;
+      for (const [index, section] of sections.entries()) {
+        if (!section) continue;
+        const top = section.getBoundingClientRect().top;
+        if (top <= threshold && top >= closestTop) {
+          closestTop = top;
+          nextIndex = index;
+        }
+      }
+      if (nextIndex === activeIndex) return;
+
+      sectionLinks.forEach((link, index) => {
+        const isActive = index === nextIndex;
+        // The new underline grows from the previous link. Hover and exit face the current link.
+        const fromIndex = isActive ? activeIndex : nextIndex;
+        link.style.setProperty("--underline-origin", index < fromIndex ? "right" : "left");
         link.classList.toggle("active", isActive);
         isActive ? link.setAttribute("aria-current", "location") : link.removeAttribute("aria-current");
       });
+      activeIndex = nextIndex;
     };
     const requestUpdate = () => {
       if (!frame) frame = window.requestAnimationFrame(updateActiveSection);
@@ -275,7 +289,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
   background: currentColor;
   content: "";
   transform: scaleX(0);
-  transform-origin: right;
+  transform-origin: var(--underline-origin, right);
   transition: transform 420ms var(--ease-out);
 }
 
@@ -287,7 +301,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 .nav-link:hover::after,
 .nav-link.active::after {
   transform: scaleX(1);
-  transform-origin: left;
+  transform-origin: var(--underline-origin, left);
 }
 
 .nav-cv {
