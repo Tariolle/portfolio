@@ -400,17 +400,24 @@ import { dashVmc } from "../../data/dash-vmc";
 </script>
 
 <style>
+/* The stage is sized to fit the screen under the section heading, so the whole dream and its
+   controls are visible at once after following a link to #dreams. */
 .player {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 1.5rem;
+  grid-template-columns: auto minmax(16rem, 26rem);
+  gap: 1.5rem 2.5rem;
   align-items: start;
+  justify-content: start;
 }
 
 .stage {
+  --fit: max(20rem, 100svh - var(--header-height) - 15rem);
   position: relative;
+  width: min(60cqi, var(--fit));
   overflow: hidden;
   aspect-ratio: 1;
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: #000;
   outline-offset: 4px;
@@ -689,7 +696,11 @@ kbd {
 
 @media (max-width: 900px) {
   .player {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    width: min(100cqi, var(--fit));
   }
 
   .keys {
