@@ -143,6 +143,7 @@ import wasted from "../../assets/dash-vmc/wasted.png";
     const held = new Set<string>();
 
     const send = (message: MainToWorkerMessage) => worker?.postMessage(message);
+    const canAutoplay = () => inView && !document.hidden;
 
     const showLayer = (name: Layer) => {
       layers.forEach((layer) => (layer.hidden = layer.dataset.layer !== name));
@@ -160,18 +161,20 @@ import wasted from "../../assets/dash-vmc/wasted.png";
       root.toggleAttribute("data-agent", agentPlays);
     };
 
+    const jumping = () => held.size > 0;
+
     const setHeld = (source: string, isHeld: boolean) => {
-      if (!ready || ended) return;
+      // Releases always count, so the button never stays pressed; new presses wait for a dream.
+      if (isHeld && (!ready || ended)) return;
       if (isHeld && agentPlays) setAgent(false);
       if (isHeld) held.add(source);
       else held.delete(source);
-      const jumping = held.size > 0;
-      root.toggleAttribute("data-jumping", jumping);
-      jumpButton.setAttribute("aria-pressed", String(jumping));
-      send({ type: "set-action", held: jumping });
-      // A jump while paused resumes the dream, so taking over is one gesture. During the countdown
-      // the key is only held, so the dream starts with it pressed.
-      if (jumping && !playing && !counting) send({ type: "play" });
+      root.toggleAttribute("data-jumping", jumping());
+      jumpButton.setAttribute("aria-pressed", String(jumping()));
+      send({ type: "set-action", held: jumping() });
+      // A jump while paused resumes the dream, so taking over is one gesture. While a dream is
+      // loading or counting down, the key is only held, so the dream starts with it pressed.
+      if (jumping() && !playing && !counting && !pendingStart) send({ type: "play" });
     };
 
     const releaseAll = () => {
@@ -205,7 +208,7 @@ import wasted from "../../assets/dash-vmc/wasted.png";
       showLayer(null);
       seedLabel.textContent = `Dream ${seedIndex + 1} of ${seedCount}`;
       pendingStart = { token: ++startToken, afterDeath };
-      send({ type: "reset", seedIndex, autoplay: false });
+      send({ type: "reset", seedIndex, autoplay: false, resetId: startToken });
       syncControls();
     };
 
@@ -230,17 +233,19 @@ import wasted from "../../assets/dash-vmc/wasted.png";
     const beginDream = (token: number, afterDeath: boolean, first: Uint8ClampedArray<ArrayBuffer>) => {
       const from = lastFrame;
       const countdown = afterDeath || !agentPlays;
+      // The reset cleared the worker's input; restore any jump held through the transition.
+      send({ type: "set-action", held: jumping() });
       paint(first);
       if (from && !reducedMotion.matches) startDissolve(from, DISSOLVE_MS[countdown ? "countdown" : "instant"]);
       if (!countdown) {
-        if (inView) send({ type: "play" });
+        if (canAutoplay()) send({ type: "play" });
         return;
       }
       const totalMs = COUNT_FROM * COUNT_STEP_MS;
       const number = $<HTMLElement>("[data-countdown-number]");
       counting = true;
       showLayer("countdown");
-      announce(`Next dream in ${COUNT_FROM} seconds.`);
+      announce("Get ready.");
       syncControls();
 
       const startedAt = performance.now();
@@ -255,7 +260,7 @@ import wasted from "../../assets/dash-vmc/wasted.png";
         counting = false;
         showLayer(null);
         syncControls();
-        if (inView) send({ type: "play" });
+        if (canAutoplay()) send({ type: "play" });
       };
       requestAnimationFrame(tick);
     };
@@ -267,6 +272,8 @@ import wasted from "../../assets/dash-vmc/wasted.png";
     };
 
     const drawFrame = (message: FrameMessage) => {
+      // A frame computed before the latest reset belongs to a dream the visitor already left.
+      if (message.resetId !== startToken) return;
       const pixels = new Uint8ClampedArray(message.pixels);
       if (pendingStart && message.step === 0) {
         const { token, afterDeath } = pendingStart;
@@ -294,6 +301,12 @@ import wasted from "../../assets/dash-vmc/wasted.png";
     const fail = (message: string) => {
       ready = false;
       playing = false;
+      counting = false;
+      pendingStart = undefined;
+      startToken += 1;
+      window.clearTimeout(nextDreamTimer);
+      worker?.terminate();
+      worker = undefined;
       $<HTMLElement>("[data-error-detail]").textContent = message;
       showLayer("error");
       panel.inert = true;
@@ -324,12 +337,16 @@ import wasted from "../../assets/dash-vmc/wasted.png";
           announce("The world model is ready. The trained agent is playing.");
           setAgent(hasAgent);
           selectSeed(message.seedIndex);
-          stage.focus({ preventScroll: true });
+          // Loading can take a while; take focus only if the visitor has not moved on.
+          if (canAutoplay() && (document.activeElement === document.body || root.contains(document.activeElement))) {
+            stage.focus({ preventScroll: true });
+          }
           break;
         case "frame":
           drawFrame(message);
           break;
         case "playback":
+          if (message.resetId !== startToken) break;
           playing = message.playing;
           agentPlays = message.aiEnabled;
           syncControls();

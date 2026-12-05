@@ -164,15 +164,22 @@ test("the DashVMC page renders and fits the screen", async ({ page }, testInfo) 
   for (const id of ["method", "dreams", "results", "speed", "limits", "cite"]) {
     await expect(page.locator(`#${id} h2`)).toBeVisible();
   }
+  // Open the exact values too: the table must scroll inside its box, not widen the page.
+  await page.locator("details summary").first().click();
   const overflow = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     return [...document.querySelectorAll("main *")]
-      .filter((element) => !element.closest(".table-scroll, pre") && element.getBoundingClientRect().right > width + 1)
+      .filter((element) => !element.parentElement?.closest(".table-scroll, pre") && element.getBoundingClientRect().right > width + 1)
       .map((element) => element.className || element.tagName);
   });
   expect(overflow).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("dash-vmc.png"), fullPage: true });
   expect(errors).toEqual([]);
+});
+
+test("old DashVMC anchors land on the new sections", async ({ page }) => {
+  await page.goto("/dash-vmc/#play-dream");
+  await expect(page).toHaveURL(/\/dash-vmc\/#dreams$/);
 });
 
 test("the dream player downloads nothing until asked", async ({ page }) => {

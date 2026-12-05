@@ -74,6 +74,7 @@ let aiEnabled = false;
 let playing = false;
 let ended = false;
 let loopGeneration = 0;
+let resetId = 0;
 let operationQueue: Promise<void> = Promise.resolve();
 
 function post(message: WorkerToMainMessage, transfer: Transferable[] = []): void {
@@ -87,20 +88,24 @@ function describeError(error: unknown): string {
   return String(error);
 }
 
-function assetUrl(fileName: string): string {
-  return new URL(fileName, modelBaseUrl).href;
+function assetUrl(fileName: string, sha256?: string): string {
+  const url = new URL(fileName, modelBaseUrl);
+  // The manifest hash versions the URL, so a re-exported file never comes from a stale cache entry.
+  if (sha256) url.searchParams.set("v", sha256.slice(0, 16));
+  return url.href;
 }
 
 async function fetchBytes(
   fileName: string,
   required: boolean,
-  expectedBytes?: number,
+  entry?: { bytes: number; sha256: string },
 ): Promise<Uint8Array | undefined> {
+  const expectedBytes = entry?.bytes;
   const cache =
     fileName === "manifest.json" || fileName === "seeds.bin"
       ? "no-store"
       : "force-cache";
-  const response = await fetch(assetUrl(fileName), { cache });
+  const response = await fetch(assetUrl(fileName, entry?.sha256), { cache });
   if (!response.ok) {
     if (!required && response.status === 404) {
       return undefined;
@@ -292,10 +297,10 @@ async function downloadAssets(): Promise<{
     throw new Error("manifest.json is missing.");
   }
   const manifest = parseManifest(manifestBytes);
-  const world = await fetchBytes("world.onnx", true, manifest.files["world.onnx"]?.bytes);
+  const world = await fetchBytes("world.onnx", true, manifest.files["world.onnx"]);
   const worldExternalData: ExternalWeightFile[] = [];
   for (const fileName of manifest.weightFiles) {
-    const data = await fetchBytes(fileName, true, manifest.files[fileName]?.bytes);
+    const data = await fetchBytes(fileName, true, manifest.files[fileName]);
     if (!data) {
       throw new Error(`Required external weight file '${fileName}' is missing.`);
     }
@@ -304,12 +309,12 @@ async function downloadAssets(): Promise<{
   const decoder = await fetchBytes(
     "decoder.onnx",
     true,
-    manifest.files["decoder.onnx"]?.bytes,
+    manifest.files["decoder.onnx"],
   );
-  const seedBytes = await fetchBytes("seeds.bin", true, manifest.files["seeds.bin"]?.bytes);
+  const seedBytes = await fetchBytes("seeds.bin", true, manifest.files["seeds.bin"]);
   const controllerEntry = manifest.files["controller.onnx"];
   const controller = controllerEntry
-    ? await fetchBytes("controller.onnx", false, controllerEntry.bytes)
+    ? await fetchBytes("controller.onnx", false, controllerEntry)
     : undefined;
 
   if (!world || !decoder || !seedBytes) {
@@ -622,6 +627,7 @@ function postPixels(
   post(
     {
       type: "frame",
+      resetId,
       pixels: transferable,
       width: 64,
       height: 64,
@@ -642,10 +648,11 @@ async function emitSeedFrame(): Promise<void> {
   postPixels(pixels, 0, 0, 0);
 }
 
-async function resetRun(seedIndex: number, autoplay: boolean): Promise<void> {
+async function resetRun(seedIndex: number, autoplay: boolean, id: number): Promise<void> {
   if (!seedBundle || !sessions) {
     return;
   }
+  resetId = id;
   const normalized = ((seedIndex % seedBundle.seeds.length) + seedBundle.seeds.length) %
     seedBundle.seeds.length;
   const seed = seedBundle.seeds[normalized];
@@ -659,7 +666,7 @@ async function resetRun(seedIndex: number, autoplay: boolean): Promise<void> {
   currentSeedIndex = normalized;
   copySeed(seed);
   await emitSeedFrame();
-  post({ type: "playback", playing: false, aiEnabled });
+  post({ type: "playback", resetId, playing: false, aiEnabled });
 
   if (autoplay) {
     startPlaying();
@@ -726,7 +733,7 @@ async function generateStep(generation: number): Promise<void> {
   );
 
   if (endReason) {
-    post({ type: "playback", playing: false, aiEnabled });
+    post({ type: "playback", resetId, playing: false, aiEnabled });
     post({
       type: "status",
       phase: "ended",
@@ -745,7 +752,7 @@ function startPlaying(): void {
   playing = true;
   loopGeneration += 1;
   const generation = loopGeneration;
-  post({ type: "playback", playing: true, aiEnabled });
+  post({ type: "playback", resetId, playing: true, aiEnabled });
   post({
     type: "status",
     phase: "playing",
@@ -761,7 +768,7 @@ function pausePlaying(): void {
   }
   playing = false;
   loopGeneration += 1;
-  post({ type: "playback", playing: false, aiEnabled });
+  post({ type: "playback", resetId, playing: false, aiEnabled });
   post({
     type: "status",
     phase: "paused",
@@ -821,7 +828,7 @@ async function initialize(baseUrl: string): Promise<void> {
 
   sessions = await createSessions(assets.models);
   await warmup();
-  await resetRun(0, false);
+  await resetRun(0, false, 0);
 
   post({
     type: "ready",
@@ -863,11 +870,11 @@ workerScope.addEventListener("message", (event: MessageEvent<MainToWorkerMessage
       break;
     }
     case "reset":
-      enqueue(() => resetRun(message.seedIndex, message.autoplay));
+      enqueue(() => resetRun(message.seedIndex, message.autoplay, message.resetId));
       break;
     case "set-ai":
       aiEnabled = message.enabled && Boolean(sessions?.controller);
-      post({ type: "playback", playing, aiEnabled });
+      post({ type: "playback", resetId, playing, aiEnabled });
       break;
   }
 });

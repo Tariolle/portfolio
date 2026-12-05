@@ -60,6 +60,15 @@ import { dashVmc, rolloutFidelity } from "../data/dash-vmc";
   </div>
 
   <Footer />
+
+  <script is:inline>
+    // Links to the previous version of this page used other section anchors.
+    (() => {
+      const moved = { "#play-dream": "#dreams", "#story": "#method", "#architecture": "#method" };
+      const target = moved[location.hash];
+      if (target) location.replace(target);
+    })();
+  </script>
 </BaseLayout>
 
 <style>

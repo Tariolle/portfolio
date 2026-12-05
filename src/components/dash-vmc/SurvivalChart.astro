@@ -65,7 +65,7 @@ const comparisons = survival.reduce((count, level) => count + level.seeds.length
     <summary>Exact values</summary>
     <div class="table-scroll">
       <table>
-        <caption>Mean frames survived ± standard deviation, and the gain from practice with its 95% interval</caption>
+        <caption>Mean frames survived, and the gain from practice with its 95% interval</caption>
         <thead>
           <tr>
             <th scope="col">Level</th>
@@ -98,7 +98,9 @@ const comparisons = survival.reduce((count, level) => count + level.seeds.length
 <style>
 .survival {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+  min-width: 0;
   margin: 0;
 }
 

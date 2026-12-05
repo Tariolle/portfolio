@@ -5,6 +5,16 @@
       "source": "/dash-vmc",
       "destination": "/dash-vmc/",
       "permanent": true
+    },
+    {
+      "source": "/dash-vmc/player",
+      "destination": "/dash-vmc/#dreams",
+      "permanent": true
+    },
+    {
+      "source": "/dash-vmc/player/:path*",
+      "destination": "/dash-vmc/#dreams",
+      "permanent": true
     }
   ],
   "headers": [

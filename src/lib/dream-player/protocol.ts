@@ -33,6 +33,8 @@ export type MainToWorkerMessage =
       type: "reset";
       seedIndex: number;
       autoplay: boolean;
+      /** Echoed on every later frame and playback message, so the page can drop stale ones. */
+      resetId: number;
     }
   | {
       type: "set-ai";
@@ -61,6 +63,7 @@ export type WorkerToMainMessage =
     }
   | {
       type: "frame";
+      resetId: number;
       pixels: ArrayBuffer;
       width: number;
       height: number;
@@ -74,6 +77,7 @@ export type WorkerToMainMessage =
     }
   | {
       type: "playback";
+      resetId: number;
       playing: boolean;
       aiEnabled: boolean;
     }
