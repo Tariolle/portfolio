@@ -13,3 +13,5 @@ public/cv.pdf
 
 # Ignore files created by MacOS
 .DS_Store
+.vercel
+.env*

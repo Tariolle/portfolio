@@ -4,7 +4,9 @@
     { "source": "/dash-vmc", "destination": "/dash-vmc/", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/dash-vmc/:path*", "destination": "https://tariolle.github.io/dash-vmc/:path*" }
+    { "source": "/dash-vmc/", "destination": "https://tariolle.github.io/dash-vmc/index.html" },
+    { "source": "/dash-vmc/:path+/", "destination": "https://tariolle.github.io/dash-vmc/:path+/index.html" },
+    { "source": "/dash-vmc/:path+", "destination": "https://tariolle.github.io/dash-vmc/:path+" }
   ],
   "headers": [
     {
