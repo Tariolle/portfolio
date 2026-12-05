@@ -10,6 +10,8 @@ interface Props {
   description?: string;
   page?: "home";
   image?: string;
+  /** "ink" renders the whole page dark (see :root[data-surface] in global.css). */
+  surface?: "paper" | "ink";
 }
 
 const {
@@ -17,6 +19,7 @@ const {
   description = profile.description,
   page,
   image = "/images/og-portfolio-light.png",
+  surface = "paper",
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -24,12 +27,12 @@ const socialImage = new URL(image, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-surface={surface}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content={surface === "ink" ? "#000000" : "#ffffff"} />
     <meta name="author" content={profile.name} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />

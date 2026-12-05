@@ -1,0 +1,129 @@
+---
+import { getImage } from "astro:assets";
+import Button from "../Button.astro";
+import LoopVideo from "../LoopVideo.astro";
+import { dashVmc } from "../../data/dash-vmc";
+import livePoster from "../../assets/dash-vmc/live-poster.jpg";
+
+const poster = await getImage({ src: livePoster, width: 1280, format: "webp" });
+---
+
+<section class="hero" aria-labelledby="dash-vmc-title">
+  <div class="hero-copy">
+    <p class="hero-meta">
+      {dashVmc.title} · <a href={dashVmc.venue.href} target="_blank" rel="noreferrer">{dashVmc.venue.label}</a>
+    </p>
+    <h1 id="dash-vmc-title">Learning to play Geometry Dash in imagination</h1>
+    <p class="hero-lede">
+      A world model learned from about two hours of recorded play. The agent practices inside it,
+      then plays the live game at 60 FPS from screen pixels alone.
+    </p>
+    <div class="hero-actions">
+      <Button href="#dreams" variant="solid" arrow="down">Play a dream</Button>
+      <Button href={dashVmc.paper.href}>{dashVmc.paper.label}</Button>
+    </div>
+  </div>
+
+  <figure class="hero-media">
+    <div class="hero-frame">
+      <LoopVideo
+        src="/media/dash-vmc/live.mp4"
+        poster={poster.src}
+        label="The agent playing several Geometry Dash levels live, with grayscale insets decoded from its tokens."
+        title="DashVMC"
+        preload="metadata"
+      />
+    </div>
+    <figcaption>The agent playing the live game. Grayscale insets are decoded from its tokens.</figcaption>
+  </figure>
+</section>
+
+<style>
+.hero {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  gap: 2rem 1.5rem;
+  min-height: min(92svh, 50rem);
+  padding: calc(var(--header-height) + clamp(2rem, 5vw, 4rem)) var(--gutter) clamp(3rem, 6vw, 5rem);
+}
+
+.hero-copy {
+  grid-column: 1 / span 5;
+}
+
+.hero-media {
+  grid-column: 6 / -1;
+  margin: 0;
+}
+
+.hero-meta {
+  margin-bottom: 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.hero-meta a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 200ms ease;
+}
+
+.hero-meta a:hover {
+  text-decoration-color: currentColor;
+}
+
+h1 {
+  margin-bottom: 1.5rem;
+  font-size: clamp(2.5rem, 4.6vw, 4.25rem);
+  font-weight: 300;
+  letter-spacing: -0.048em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.hero-lede {
+  max-width: 34rem;
+  margin-bottom: 2rem;
+  color: var(--text-muted);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hero-frame {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--bg-raised);
+}
+
+figcaption {
+  margin-top: 0.75rem;
+  color: var(--text-faint);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    min-height: 0;
+  }
+
+  .hero-copy,
+  .hero-media {
+    grid-column: 1 / -1;
+  }
+
+  .hero-frame {
+    border-radius: 12px;
+  }
+}
+</style>

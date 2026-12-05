@@ -9,7 +9,7 @@ details:
   - "Two hours of gameplay · 60 FPS on an RTX 2060"
 links:
   - { label: "arXiv", href: "https://arxiv.org/abs/2609.40003" }
-  - { label: "Demo", href: "https://tariolle.com/dash-vmc/" }
+  - { label: "Project page", href: "/dash-vmc/" }
   - { label: "Code", href: "https://github.com/Tariolle/dash-vmc" }
 visual:
   video: "/media/dash-vmc-loop.mp4"

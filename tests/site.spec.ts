@@ -153,3 +153,38 @@ test("mobile menu opens and closes", async ({ page, isMobile }) => {
   await menu.getByRole("link", { name: /Work/ }).click();
   await expect(menu).toBeHidden();
 });
+
+test("the DashVMC page renders and fits the screen", async ({ page }, testInfo) => {
+  const errors = trackErrors(page);
+  await page.goto("/dash-vmc/");
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Learning to play Geometry Dash in imagination");
+  // The paper links to #dreams.
+  await expect(page.locator("#dreams")).toBeAttached();
+  for (const id of ["method", "dreams", "results", "speed", "limits", "cite"]) {
+    await expect(page.locator(`#${id} h2`)).toBeVisible();
+  }
+  const overflow = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return [...document.querySelectorAll("main *")]
+      .filter((element) => !element.closest(".table-scroll, pre") && element.getBoundingClientRect().right > width + 1)
+      .map((element) => element.className || element.tagName);
+  });
+  expect(overflow).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("dash-vmc.png"), fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("the dream player downloads nothing until asked", async ({ page }) => {
+  const modelRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/tariolle\.github\.io|cdn\.jsdelivr\.net/.test(request.url())) modelRequests.push(request.url());
+  });
+  await page.goto("/dash-vmc/#dreams");
+  const player = page.locator("[data-dream-player]");
+  await player.scrollIntoViewIfNeeded();
+  await expect(player.getByRole("button", { name: "Load the world model" })).toBeVisible();
+  await expect(player.locator("[data-panel]")).toHaveAttribute("inert", "");
+  await page.waitForTimeout(500);
+  expect(modelRequests).toEqual([]);
+});

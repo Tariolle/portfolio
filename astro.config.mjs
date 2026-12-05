@@ -1,4 +1,5 @@
 import { satteri } from "@astrojs/markdown-satteri";
+import { fileURLToPath } from "node:url";
 import { defineConfig, fontProviders } from "astro/config";
 
 // Markdown links to other sites open in a new tab, like the hand-written links.
@@ -52,5 +53,14 @@ export default defineConfig({
   },
   build: {
     format: "directory",
+  },
+  vite: {
+    resolve: {
+      alias: {
+        // DashVMC dream player: ONNX Runtime's unbundled build loads its 23 MB WebAssembly runtime
+        // from the CDN set in env.wasm.wasmPaths, instead of copying it into the site.
+        "onnxruntime-web/webgpu": fileURLToPath(new URL("./node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs", import.meta.url)),
+      },
+    },
   },
 });

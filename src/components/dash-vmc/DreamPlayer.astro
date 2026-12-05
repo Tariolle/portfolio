@@ -1,0 +1,621 @@
+---
+import { dashVmc } from "../../data/dash-vmc";
+
+// Plays the world model in the browser. Nothing is downloaded until the visitor asks:
+// the model files come from the project's GitHub Pages site and the runtime from a CDN.
+---
+
+<div class="player" data-dream-player data-model-base={dashVmc.modelBaseUrl}>
+  <div class="stage" data-stage tabindex="0" role="group" aria-label="Dream player. Hold Space to jump.">
+    <canvas width="64" height="64" role="img" aria-label="Dream frame predicted by the world model"></canvas>
+
+    <div class="stage-layer stage-cover" data-layer="cover">
+      <button class="load" type="button" data-load>Load the world model</button>
+      <p>About {dashVmc.download.megabytes} MB, downloaded once and cached by your browser. Runs on your device.</p>
+    </div>
+
+    <div class="stage-layer" data-layer="loading" hidden>
+      <p class="stage-title" data-loading-title>Checking your browser</p>
+      <div class="meter" aria-hidden="true"><span data-meter></span></div>
+      <p class="stage-detail" data-loading-detail></p>
+    </div>
+
+    <div class="stage-layer" data-layer="ended" hidden>
+      <p class="stage-title">The world model predicted a collision</p>
+      <p class="stage-detail">Starting the next dream</p>
+    </div>
+
+    <div class="stage-layer" data-layer="error" hidden>
+      <p class="stage-title">The model could not start in this browser</p>
+      <p class="stage-detail" data-error-detail></p>
+      <button class="control" type="button" data-reload>Reload the page</button>
+    </div>
+  </div>
+
+  <div class="panel" data-panel inert>
+    <fieldset class="pilot">
+      <legend>Who plays</legend>
+      <label><input type="radio" name="dream-pilot" value="model" data-pilot checked /> The trained agent</label>
+      <label><input type="radio" name="dream-pilot" value="you" data-pilot /> You</label>
+    </fieldset>
+
+    <div class="controls" aria-label="Playback">
+      <button class="control" type="button" data-play>Play</button>
+      <button class="control" type="button" data-step>Step</button>
+      <button class="control" type="button" data-restart>Restart</button>
+    </div>
+
+    <div class="controls seeds" aria-label="Dream">
+      <button class="control" type="button" data-seed="-1" aria-label="Previous dream">←</button>
+      <span data-seed-label>Dream 1</span>
+      <button class="control" type="button" data-seed="1" aria-label="Next dream">→</button>
+    </div>
+
+    <button class="jump" type="button" data-jump aria-pressed="false">Hold to jump</button>
+
+    <dl class="readout">
+      <div><dt>Step</dt><dd data-readout="step">0</dd></div>
+      <div><dt>Action</dt><dd data-readout="action">Idle</dd></div>
+      <div><dt>Collision risk</dt><dd data-readout="risk">0%</dd></div>
+      <div><dt>Frame time</dt><dd data-readout="latency">–</dd></div>
+      <div><dt>Runs on</dt><dd data-readout="backend">–</dd></div>
+    </dl>
+
+    <p class="keys">
+      <kbd>Space</kbd> jump · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>N</kbd> next dream
+    </p>
+  </div>
+
+  <p class="sr-only" aria-live="polite" data-announce></p>
+</div>
+
+<script>
+  import type { MainToWorkerMessage, WorkerToMainMessage } from "../../lib/dream-player/protocol";
+
+  type Layer = "cover" | "loading" | "ended" | "error" | null;
+  type FrameMessage = Extract<WorkerToMainMessage, { type: "frame" }>;
+
+  const JUMP_KEYS = new Set(["Space", "ArrowUp"]);
+  const NEXT_DREAM_DELAY_MS = 1400;
+
+  function fileLabel(file: string): string {
+    const part = /^world\.weights\.(\d+)\.bin$/.exec(file);
+    if (part) return `World model, part ${Number(part[1]) + 1}`;
+    const labels: Record<string, string> = {
+      "manifest.json": "Manifest",
+      "world.onnx": "World model",
+      "decoder.onnx": "Frame decoder",
+      "controller.onnx": "Trained agent",
+      "seeds.bin": "Starting frames",
+    };
+    return labels[file] ?? file;
+  }
+
+  const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+  function setupPlayer(root: HTMLElement) {
+    const $ = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+    const stage = $<HTMLElement>("[data-stage]");
+    const canvas = $<HTMLCanvasElement>("canvas");
+    const context = canvas.getContext("2d", { alpha: false });
+    const panel = $<HTMLElement>("[data-panel]");
+    const layers = root.querySelectorAll<HTMLElement>("[data-layer]");
+    const playButton = $<HTMLButtonElement>("[data-play]");
+    const stepButton = $<HTMLButtonElement>("[data-step]");
+    const jumpButton = $<HTMLButtonElement>("[data-jump]");
+    const pilotInputs = root.querySelectorAll<HTMLInputElement>("[data-pilot]");
+    const seedLabel = $<HTMLElement>("[data-seed-label]");
+    const meter = $<HTMLElement>("[data-meter]");
+    const readout = (name: string) => $<HTMLElement>(`[data-readout="${name}"]`);
+    const announce = (text: string) => ($<HTMLElement>("[data-announce]").textContent = text);
+
+    let worker: Worker | undefined;
+    let ready = false;
+    let playing = false;
+    let ended = false;
+    let agentPlays = true;
+    let hasAgent = false;
+    let seedIndex = 0;
+    let seedCount = 1;
+    let nextDreamTimer: number | undefined;
+    let inView = true;
+    const held = new Set<string>();
+
+    const send = (message: MainToWorkerMessage) => worker?.postMessage(message);
+
+    const showLayer = (name: Layer) => {
+      layers.forEach((layer) => (layer.hidden = layer.dataset.layer !== name));
+    };
+
+    const syncControls = () => {
+      playButton.textContent = playing ? "Pause" : "Play";
+      stepButton.disabled = !ready || playing || ended;
+      jumpButton.disabled = !ready || ended;
+      pilotInputs.forEach((input) => {
+        input.checked = (input.value === "model") === agentPlays;
+        input.disabled = input.value === "model" && !hasAgent;
+      });
+      root.toggleAttribute("data-agent", agentPlays);
+    };
+
+    const setHeld = (source: string, isHeld: boolean) => {
+      if (!ready || ended) return;
+      if (isHeld && agentPlays) setAgent(false);
+      if (isHeld) held.add(source);
+      else held.delete(source);
+      const jumping = held.size > 0;
+      root.toggleAttribute("data-jumping", jumping);
+      jumpButton.setAttribute("aria-pressed", String(jumping));
+      send({ type: "set-action", held: jumping });
+      // A jump while paused resumes the dream, so taking over is one gesture.
+      if (jumping && !playing) send({ type: "play" });
+    };
+
+    const releaseAll = () => {
+      if (held.size === 0) return;
+      held.clear();
+      root.removeAttribute("data-jumping");
+      jumpButton.setAttribute("aria-pressed", "false");
+      send({ type: "set-action", held: false });
+    };
+
+    const setAgent = (enabled: boolean) => {
+      agentPlays = enabled && hasAgent;
+      if (agentPlays) releaseAll();
+      send({ type: "set-ai", enabled: agentPlays });
+      syncControls();
+    };
+
+    const selectSeed = (index: number) => {
+      if (!ready) return;
+      window.clearTimeout(nextDreamTimer);
+      seedIndex = ((index % seedCount) + seedCount) % seedCount;
+      ended = false;
+      releaseAll();
+      showLayer(null);
+      seedLabel.textContent = `Dream ${seedIndex + 1} of ${seedCount}`;
+      send({ type: "reset", seedIndex, autoplay: inView });
+      syncControls();
+    };
+
+    const togglePlayback = () => {
+      if (!ready) return;
+      if (ended) selectSeed(seedIndex);
+      else send({ type: playing ? "pause" : "play" });
+    };
+
+    const drawFrame = (message: FrameMessage) => {
+      context?.putImageData(new ImageData(new Uint8ClampedArray(message.pixels), message.width, message.height), 0, 0);
+      readout("step").textContent = String(message.step);
+      readout("action").textContent = message.action === 1 ? "Jump" : "Idle";
+      readout("risk").textContent = `${Math.round(message.deathProbability * 100)}%`;
+      readout("latency").textContent = message.latencyMs > 0 ? `${message.latencyMs.toFixed(0)} ms` : "–";
+      root.toggleAttribute("data-action-jump", message.action === 1);
+
+      if (message.ended) {
+        ended = true;
+        playing = false;
+        releaseAll();
+        showLayer("ended");
+        announce("The world model predicted a collision. Starting the next dream.");
+        syncControls();
+        nextDreamTimer = window.setTimeout(() => selectSeed(seedIndex + 1), NEXT_DREAM_DELAY_MS);
+      }
+    };
+
+    const fail = (message: string) => {
+      ready = false;
+      playing = false;
+      $<HTMLElement>("[data-error-detail]").textContent = message;
+      showLayer("error");
+      panel.inert = true;
+      announce("The model could not start.");
+    };
+
+    const onMessage = (message: WorkerToMainMessage) => {
+      switch (message.type) {
+        case "status":
+          if (["capability", "downloading", "initializing", "fallback", "warmup"].includes(message.phase)) {
+            $<HTMLElement>("[data-loading-title]").textContent = message.title;
+            showLayer("loading");
+          }
+          break;
+        case "progress": {
+          const share = message.total > 0 ? Math.min(1, message.loaded / message.total) : 0;
+          meter.style.transform = `scaleX(${share})`;
+          $<HTMLElement>("[data-loading-detail]").textContent =
+            `${fileLabel(message.file)} · ${megabytes(message.loaded)}${message.total > 0 ? ` of ${megabytes(message.total)}` : ""}`;
+          break;
+        }
+        case "ready":
+          ready = true;
+          hasAgent = message.hasController;
+          seedCount = message.seedCount;
+          readout("backend").textContent = message.backend === "webgpu" ? "Your GPU (WebGPU)" : "Your CPU (WebAssembly)";
+          panel.inert = false;
+          announce("The world model is ready. The trained agent is playing.");
+          setAgent(hasAgent);
+          selectSeed(message.seedIndex);
+          stage.focus({ preventScroll: true });
+          break;
+        case "frame":
+          drawFrame(message);
+          break;
+        case "playback":
+          playing = message.playing;
+          agentPlays = message.aiEnabled;
+          syncControls();
+          break;
+        case "warning":
+          break;
+        case "error":
+          fail(message.message);
+          break;
+      }
+    };
+
+    const load = () => {
+      if (worker) return;
+      worker = new Worker(new URL("../../lib/dream-player/dream-worker.ts", import.meta.url), {
+        type: "module",
+        name: "dashvmc-dream",
+      });
+      worker.addEventListener("message", (event: MessageEvent<WorkerToMainMessage>) => onMessage(event.data));
+      worker.addEventListener("error", (event) => fail(event.message || "The model stopped unexpectedly."));
+      showLayer("loading");
+      send({ type: "init", modelBaseUrl: root.dataset.modelBase ?? "" });
+    };
+
+    $<HTMLButtonElement>("[data-load]").addEventListener("click", load);
+    $<HTMLButtonElement>("[data-reload]").addEventListener("click", () => window.location.reload());
+    playButton.addEventListener("click", togglePlayback);
+    stepButton.addEventListener("click", () => send({ type: "step" }));
+    $<HTMLButtonElement>("[data-restart]").addEventListener("click", () => selectSeed(seedIndex));
+    root.querySelectorAll<HTMLButtonElement>("[data-seed]").forEach((button) => {
+      button.addEventListener("click", () => selectSeed(seedIndex + Number(button.dataset.seed)));
+    });
+    pilotInputs.forEach((input) => input.addEventListener("change", () => setAgent(input.value === "model")));
+
+    // Hold to jump: the jump button, or a press anywhere on the frame.
+    const holdTargets: [HTMLElement, string][] = [[jumpButton, "button"], [stage, "stage"]];
+    for (const [target, prefix] of holdTargets) {
+      target.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || !ready) return;
+        event.preventDefault();
+        target.setPointerCapture(event.pointerId);
+        stage.focus({ preventScroll: true });
+        setHeld(`${prefix}:${event.pointerId}`, true);
+      });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+        target.addEventListener(type, (event) => setHeld(`${prefix}:${event.pointerId}`, false));
+      }
+    }
+
+    // Keys only act while focus is inside the player, so Space still scrolls the rest of the page.
+    root.addEventListener("keydown", (event) => {
+      if (!ready) return;
+      if (JUMP_KEYS.has(event.code)) {
+        const onOtherControl = event.target instanceof HTMLButtonElement && event.target !== jumpButton;
+        if (onOtherControl || event.target instanceof HTMLInputElement) return;
+        event.preventDefault();
+        if (!event.repeat) setHeld(`key:${event.code}`, true);
+        return;
+      }
+      if (event.repeat || event.target instanceof HTMLInputElement) return;
+      const actions: Record<string, () => void> = {
+        KeyP: togglePlayback,
+        KeyR: () => selectSeed(seedIndex),
+        KeyN: () => selectSeed(seedIndex + 1),
+      };
+      const action = actions[event.code];
+      if (action) {
+        event.preventDefault();
+        action();
+      }
+    });
+    root.addEventListener("keyup", (event) => {
+      if (JUMP_KEYS.has(event.code)) setHeld(`key:${event.code}`, false);
+    });
+
+    // Pause when the visitor leaves: another tab, another window, or scrolled away.
+    window.addEventListener("blur", releaseAll);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && playing) send({ type: "pause" });
+    });
+    new IntersectionObserver((entries) => {
+      // Several updates can arrive at once; the last one is current.
+      inView = entries.at(-1)?.isIntersecting ?? false;
+      if (!inView && playing) send({ type: "pause" });
+    }, { threshold: 0.2 }).observe(stage);
+
+    showLayer("cover");
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-dream-player]").forEach(setupPlayer);
+</script>
+
+<style>
+.player {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #000;
+  outline-offset: 4px;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage:focus-visible {
+  outline: 2px solid var(--signal);
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* The ring marks frames where the jump key is held, by the visitor or the agent. */
+.player[data-action-jump] .stage::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.stage-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  background: color-mix(in srgb, #000 72%, transparent);
+  text-align: center;
+}
+
+.stage-layer[hidden] {
+  display: none;
+}
+
+.stage-cover {
+  background: transparent;
+}
+
+.stage-layer p {
+  max-width: 26rem;
+  margin: 0;
+}
+
+.stage-cover p,
+.stage-detail {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.stage-title {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.load {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.load:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.meter {
+  width: min(16rem, 70%);
+  height: 4px;
+  background: var(--line-strong);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  transition: opacity 300ms ease;
+}
+
+.panel[inert] {
+  opacity: 0.45;
+}
+
+.pilot {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pilot legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.pilot label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.pilot input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seeds span {
+  min-width: 8.5rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.control {
+  min-width: 2.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.jump {
+  min-height: 3.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.jump[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #000;
+}
+
+.jump:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.readout div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.readout div:nth-child(odd) {
+  padding-right: 1rem;
+}
+
+.readout div:nth-child(even) {
+  padding-left: 1rem;
+  border-left: 1px solid var(--line);
+}
+
+.readout div:last-child {
+  grid-column: 1 / -1;
+  padding-inline: 0;
+  border-left: 0;
+}
+
+dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.player[data-action-jump] [data-readout="action"] {
+  color: var(--accent);
+}
+
+.keys {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+
+kbd {
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .player {
+    grid-template-columns: 1fr;
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+</style>

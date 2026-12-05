@@ -1,0 +1,153 @@
+---
+import { Image } from "astro:assets";
+import { perception } from "../../data/dash-vmc";
+
+// The four training and deployment phases, in order. Source: the paper's method section.
+const phases = [
+  {
+    name: "Watch",
+    what: "A tokenizer turns each frame into 64 tokens. A transformer learns to predict the next frame’s tokens and whether the avatar dies.",
+    data: "About two hours of recorded play",
+  },
+  {
+    name: "Imitate",
+    what: "The action model copies the key presses in the recordings.",
+    data: "The same recordings",
+  },
+  {
+    name: "Practice",
+    what: "The action model improves with PPO, a reinforcement learning method, inside the frozen world model.",
+    data: "Imagined play only, never the live game",
+  },
+  {
+    name: "Play",
+    what: "The action model reads the encoded screen and holds or releases the jump key every frame. No frames are generated.",
+    data: "The live game, 60 FPS on an RTX 2060",
+  },
+] as const;
+---
+
+<div class="method">
+  <ol class="perception" aria-label="What the agent sees, from screen capture to model input">
+    {perception.map((step, index) => (
+      <li class:list={["perception-step", { "perception-step--wide": index === 0 }]}>
+        <Image
+          src={step.image}
+          alt=""
+          class:list={{ pixelated: step.image.width <= 64 }}
+          widths={[step.image.width <= 64 ? 64 : 320, step.image.width]}
+          sizes="(max-width: 640px) 33vw, 20vw"
+          loading="lazy"
+        />
+        <span class="perception-label">{step.label}</span>
+        <span class="perception-detail">{step.detail}</span>
+      </li>
+    ))}
+  </ol>
+
+  <ol class="phases">
+    {phases.map((phase) => (
+      <li>
+        <strong>{phase.name}</strong>
+        <p>{phase.what}</p>
+        <span>{phase.data}</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+.method {
+  display: grid;
+  gap: clamp(3rem, 6vw, 4.5rem);
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Equal heights: the 16:9 capture gets 16/9 of a square column. */
+.perception {
+  display: grid;
+  grid-template-columns: 1.78fr repeat(3, 1fr);
+  gap: 1.5rem 1rem;
+}
+
+.perception-step {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.perception-step :global(img) {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.5rem;
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+
+.perception-step :global(img.pixelated) {
+  image-rendering: pixelated;
+}
+
+.perception-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.perception-detail {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.phases {
+  border-top: 1px solid var(--line);
+}
+
+.phases li {
+  display: grid;
+  grid-template-columns: 2fr 7fr 3fr;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.phases strong {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.phases p {
+  max-width: 40rem;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.phases span {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .phases li {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .perception {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .perception-step--wide {
+    grid-column: 1 / -1;
+  }
+}
+</style>

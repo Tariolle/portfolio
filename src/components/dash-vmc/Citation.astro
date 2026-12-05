@@ -1,0 +1,133 @@
+---
+import Button from "../Button.astro";
+import { dashVmc } from "../../data/dash-vmc";
+---
+
+<div class="citation">
+  <div class="citation-text">
+    <p class="paper-title">{dashVmc.paperTitle}</p>
+    <p class="paper-meta">{dashVmc.authors} · {dashVmc.venue.label}</p>
+    <div class="links">
+      <Button href={dashVmc.paper.href} variant="solid">{dashVmc.paper.label}</Button>
+      <Button href={dashVmc.code.href}>{dashVmc.code.label}</Button>
+    </div>
+  </div>
+
+  <div class="bibtex" data-bibtex>
+    <div class="bibtex-head">
+      <span>BibTeX</span>
+      <button class="copy" type="button" data-copy>Copy</button>
+    </div>
+    <pre><code>{dashVmc.citation}</code></pre>
+  </div>
+</div>
+
+<p class="credit">Geometry Dash is developed by RobTop Games.</p>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-bibtex]").forEach((block) => {
+    const button = block.querySelector<HTMLButtonElement>("[data-copy]");
+    const code = block.querySelector("code");
+    if (!button || !code) return;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "");
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select the text to copy";
+      }
+      window.setTimeout(() => (button.textContent = "Copy"), 2000);
+    });
+  });
+</script>
+
+<style>
+.citation {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2rem 1.5rem;
+  align-items: start;
+}
+
+.citation-text {
+  display: grid;
+  grid-column: 1 / span 5;
+  gap: 0.75rem;
+}
+
+.paper-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.paper-meta {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.bibtex {
+  grid-column: 6 / -1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+
+pre {
+  overflow-x: auto;
+  margin: 0;
+  padding: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.bibtex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.75rem 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.copy {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.copy:hover {
+  border-color: var(--text);
+}
+
+.credit {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 900px) {
+  .citation-text,
+  .bibtex {
+    grid-column: 1 / -1;
+  }
+}
+</style>
