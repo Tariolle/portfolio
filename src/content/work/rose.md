@@ -2,8 +2,6 @@
 title: "Rose"
 order: 50
 year: "2025"
-categories: ["projects"]
-labels: ["Project", "Engineering"]
 context: "Co-founder · Lead developer"
 details:
   - "September–December 2025"

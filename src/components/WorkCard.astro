@@ -26,7 +26,6 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   class:list={["card", { "card--feature": feature }]}
   aria-labelledby={titleId}
   data-work-item
-  data-work-categories={data.categories.join(" ")}
 >
   {visual && (
     <figure class="card-figure">
@@ -88,7 +87,6 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
 
   <div class="card-body">
     <div class="card-meta">
-      <span>{data.labels.join(" · ")}</span>
       <span class="card-year">{data.year}</span>
     </div>
 

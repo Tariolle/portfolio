@@ -11,7 +11,7 @@ export const profile = {
   location: "Rouen, France",
   education: [
     { degree: "Engineering student in Computer Science and AI", school: "INSA Rouen Normandy", href: "https://www.insa-rouen.fr/" },
-    { degree: "Master's student in Machine Learning for AI", school: "the University of Rouen Normandy", href: "https://mastersd.univ-rouen.fr/mlai.php" },
+    { degree: "Master's student in Machine Learning for AI", school: "University of Rouen Normandy", href: "https://mastersd.univ-rouen.fr/mlai.php" },
   ],
   // Approved wording. Only `link.label` is linked, to `link.href`.
   upcoming: {
@@ -23,7 +23,7 @@ export const profile = {
     { value: "2", label: "Accepted papers", detail: "NeurIPS 2026 workshop · CAp 2026" },
     { value: "10+", label: "Patent applications", detail: "From research at InterDigital" },
     { value: "100K", label: "Monthly active users", detail: "Rose, at peak" },
-    { value: "Top 5", label: "Of 25 teams", detail: "JEPA & world-models hackathon" },
+    { value: "PyTorch", label: "Ecosystem project", detail: "VisualTorch, maintainer" },
   ],
   profiles: [
     { label: "GitHub", href: "https://github.com/Tariolle" },

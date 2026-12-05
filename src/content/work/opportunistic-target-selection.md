@@ -2,8 +2,6 @@
 title: "Opportunistic Target Selection"
 order: 30
 year: "05.2026"
-categories: ["research", "publications"]
-labels: ["Publication", "Research"]
 context: "CAp 2026 · Accepted paper · Poster"
 details:
   - "F. Tariolle · F. Yger"

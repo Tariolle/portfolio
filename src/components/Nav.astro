@@ -147,8 +147,9 @@ const surname = profile.name.split(" ").slice(1).join(" ");
   --header-muted: var(--on-ink-muted);
 }
 
+/* Opaque over the bands: large light headings would otherwise ghost through the bar. */
 .site-header.is-compact[data-theme="ink"] {
-  background: rgb(13 14 16 / 92%);
+  background: rgb(13 14 16);
   border-bottom-color: var(--ink-line);
 }
 
@@ -158,7 +159,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 }
 
 .site-header.is-compact[data-theme="signal"] {
-  background: rgb(53 50 224 / 92%);
+  background: rgb(53 50 224);
   border-bottom-color: rgb(255 255 255 / 20%);
 }
 

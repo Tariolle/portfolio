@@ -2,8 +2,6 @@
 title: "Geometry-Aware Joint-Embedding EEG"
 order: 20
 year: "06.2026"
-categories: ["research", "projects"]
-labels: ["Research", "Project"]
 context: "Hackathon finalist · Top 5/25 teams"
 details:
   - "650+ applicants · 100 participants"

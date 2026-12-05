@@ -18,7 +18,7 @@ const topicList = `${topics.slice(0, -1).join(", ")} and ${topics.at(-1)}`;
         {engineering && master && (
           <>
             {engineering.degree} at <a href={engineering.href} target="_blank" rel="noreferrer">{engineering.school}</a>
-            {" "}and {master.degree} at <a href={master.href} target="_blank" rel="noreferrer">{master.school}</a>.
+            {" "}and {master.degree} at the <a href={master.href} target="_blank" rel="noreferrer">{master.school}</a>.
           </>
         )}
         {" "}I work on {topicList}.

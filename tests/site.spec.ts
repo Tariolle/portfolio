@@ -43,24 +43,13 @@ test("homepage renders every section without errors", async ({ page }, testInfo)
   expect(errors).toEqual([]);
 });
 
-test("work filters narrow the list", async ({ page }) => {
+test("every work card shows its year and links out", async ({ page }) => {
   await page.goto("/");
   const items = page.locator("[data-work-item]");
-
-  await page.locator("[data-work-filter=publications]").click();
-  await expect(page).toHaveURL(/filter=publications/);
-  for (const item of await items.filter({ visible: true }).all()) {
-    await expect(item).toHaveAttribute("data-work-categories", /publications/);
-  }
-
-  await page.locator("[data-work-filter=all]").click();
-  await expect(page).not.toHaveURL(/filter=/);
-  await expect(items.filter({ visible: true })).toHaveCount(workItemCount);
-
-  await page.goto("/?filter=projects");
-  await expect(page.locator("[data-work-filter=projects]")).toHaveAttribute("aria-pressed", "true");
-  for (const item of await items.filter({ visible: true }).all()) {
-    await expect(item).toHaveAttribute("data-work-categories", /projects/);
+  await expect(items).toHaveCount(workItemCount);
+  for (const item of await items.all()) {
+    await expect(item.locator(".card-year")).toHaveText(/^(\d{2}\.)?\d{4}$/);
+    await expect(item.locator("a[href^='http']").first()).toBeVisible();
   }
 });
 

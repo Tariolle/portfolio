@@ -2,8 +2,6 @@
 title: "VisualTorch"
 order: 40
 year: "2026"
-categories: ["projects"]
-labels: ["Project", "Open source"]
 context: "Maintainer · MCP integration"
 details:
   - "PyTorch"

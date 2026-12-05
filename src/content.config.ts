@@ -2,8 +2,6 @@ import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
-export const workCategories = ["research", "publications", "projects"] as const;
-
 // One Markdown file per item in src/content/work/. The body is the description shown on the homepage.
 const work = defineCollection({
   loader: glob({ pattern: "*.md", base: "./src/content/work" }),
@@ -14,10 +12,8 @@ const work = defineCollection({
       order: z.number().int(),
       // Displayed as-is: "MM.YYYY" or "YYYY".
       year: z.string().regex(/^(\d{2}\.)?\d{4}$/),
-      categories: z.array(z.enum(workCategories)).min(1),
-      // Labels show in the card header. Details are not displayed (the description already covers them).
-      labels: z.array(z.string()).default([]),
       context: z.string().min(1),
+      // Not displayed: source notes for the description (dates, figures).
       details: z.array(z.string()).default([]),
       // The first link is the title link.
       links: z.array(z.object({ label: z.string().min(1), href: z.url() })).default([]),

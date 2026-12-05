@@ -2,8 +2,6 @@
 title: "DashVMC"
 order: 10
 year: "09.2026"
-categories: ["research", "publications"]
-labels: ["Publication", "Research"]
 context: "PTA workshop · NeurIPS 2026 · Accepted paper · Poster"
 details:
   - "F. Tariolle · F. Yger"

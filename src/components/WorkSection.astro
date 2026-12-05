@@ -3,35 +3,16 @@ import { getCollection } from "astro:content";
 import WorkCard from "./WorkCard.astro";
 
 const workItems = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
-const filters = [
-  { value: "all", label: "All" },
-  { value: "research", label: "Research" },
-  { value: "publications", label: "Publications" },
-  { value: "projects", label: "Projects" },
-];
 ---
 
-<section class="work" id="work" aria-labelledby="work-title" data-work-index data-header-theme="ink">
+<section class="work" id="work" aria-labelledby="work-title" data-header-theme="ink">
   <header class="work-head">
     <div class="work-head-main">
       <div>
         <h2 id="work-title">Selected work</h2>
         <p class="work-intro">Research is where I turn difficult questions into working systems.</p>
       </div>
-      <div class="work-filters" role="group" aria-label="Filter work by type">
-        {filters.map((filter) => (
-          <button
-            class="work-filter"
-            type="button"
-            data-work-filter={filter.value}
-            aria-pressed={filter.value === "all" ? "true" : "false"}
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
     </div>
-    <p class="sr-only" aria-live="polite" data-work-count>{workItems.length} results</p>
   </header>
 
   <div class="work-grid">
@@ -40,7 +21,6 @@ const filters = [
 </section>
 
 <script>
-  import "../scripts/work";
   import "../scripts/media";
 </script>
 
@@ -83,41 +63,6 @@ const filters = [
   line-height: 1.5;
 }
 
-.work-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.work-filter {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  padding: 0 1rem;
-  border: 1px solid var(--ink-line-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--on-ink-muted);
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease;
-}
-
-.work-filter:hover {
-  border-color: var(--on-ink);
-  color: var(--on-ink);
-}
-
-.work-filter[aria-pressed="true"] {
-  border-color: var(--on-ink);
-  background: var(--on-ink);
-  color: var(--ink);
-}
-
-.work-filter:focus-visible {
-  outline-color: var(--signal-on-ink);
-}
 
 .work-grid {
   display: grid;
@@ -145,10 +90,6 @@ const filters = [
 
   .work-head {
     padding-inline: calc(var(--page-x) - 0.75rem);
-  }
-
-  .work-filter {
-    min-height: 2.75rem;
   }
 }
 </style>
