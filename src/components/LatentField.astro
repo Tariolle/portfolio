@@ -442,6 +442,13 @@
   overflow: hidden;
   background: var(--bg);
   pointer-events: auto;
+  animation: latent-field-in 1.2s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+
+@keyframes latent-field-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .latent-field canvas {

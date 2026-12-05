@@ -10,7 +10,7 @@ details:
   - "30K daily · 90K monthly active users"
   - "20+ contributors"
 repo: "Alban1911/Rose"
-stars: 700
+stars: 977
 links:
   - { label: "Code", href: "https://github.com/Alban1911/Rose" }
 ---

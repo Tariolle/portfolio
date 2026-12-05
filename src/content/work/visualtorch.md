@@ -9,7 +9,7 @@ details:
   - "PyTorch"
   - "Official ecosystem project"
 repo: "willyfh/visualtorch"
-stars: 316
+stars: 355
 links:
   - { label: "Documentation", href: "https://visualtorch.readthedocs.io/en/latest/" }
   - { label: "Code", href: "https://github.com/willyfh/visualtorch" }
