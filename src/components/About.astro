@@ -1,0 +1,110 @@
+---
+import { getEntry, render } from "astro:content";
+
+const about = await getEntry("about", "about");
+if (!about) throw new Error("Missing src/content/about.md");
+const { Content: AboutBody } = await render(about);
+---
+
+<section class="home-section" id="home-section" aria-labelledby="about-title">
+  <div class="about-grid">
+    <div class="about-copy" data-reveal>
+      <h2 id="about-title">{about.data.heading}</h2>
+      <div class="about-copy-body">
+        <AboutBody />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.home-section {
+  padding: clamp(2.5rem, 3vw, 3.25rem) var(--page-x) clamp(3rem, 3.5vw, 3.75rem);
+  border-bottom: 1px solid var(--line);
+}
+
+.home-section {
+  scroll-margin-top: var(--header-compact-height);
+}
+
+.about-grid {
+  width: 100%;
+}
+
+.about-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.6fr);
+  align-items: start;
+  column-gap: clamp(2rem, 3vw, 3rem);
+}
+
+.about-copy h2 {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 2.5vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.about-copy-body {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-left: 0;
+}
+
+.about-copy :global(p) {
+  color: var(--text-muted);
+  font-size: clamp(0.95rem, 1vw, 1rem);
+}
+
+.about-copy-body :global(p) {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.about-copy :global(a) {
+  color: var(--text);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.about-copy :global(a):hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+@media (max-width: 900px) {
+  .about-copy {
+    grid-template-columns: 1fr;
+  }
+
+  .about-copy h2 {
+    max-width: 18ch;
+    margin-bottom: 2rem;
+  }
+
+  .about-copy-body {
+    max-width: 42rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-section {
+    padding: 2.25rem 1.25rem 2.75rem;
+  }
+
+  .about-copy-body {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .about-copy h2 {
+    margin-bottom: 1.5rem;
+    font-size: clamp(1.9rem, 8vw, 2.2rem);
+  }
+}
+</style>

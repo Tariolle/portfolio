@@ -433,3 +433,27 @@
     });
   }
 </script>
+
+<style>
+.latent-field {
+  position: absolute;
+  z-index: 1;
+  inset: var(--header-height) 0 0;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: auto;
+}
+
+.latent-field canvas {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  mask-image: radial-gradient(ellipse 48% 38% at 50% 52%, rgb(0 0 0 / 28%), #000);
+}
+
+@media (max-width: 640px) {
+  .latent-field {
+    display: none;
+  }
+}
+</style>

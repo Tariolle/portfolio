@@ -1,0 +1,179 @@
+---
+import LatentField from "./LatentField.astro";
+import { mailto, profile } from "../data/profile";
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <LatentField />
+  <div class="hero-copy">
+    <div class="hero-title-mask">
+      <h1 class="hero-title" id="hero-title">{profile.name}</h1>
+    </div>
+    <p class="hero-statement">
+      {profile.statement}
+    </p>
+    <p class="hero-topics">
+      {profile.topics.join(" · ")}
+    </p>
+    <nav class="hero-links" aria-label="Contact and profiles">
+      <a href={mailto}>Email</a>
+      {profile.profiles.map((link) => (
+        <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+      ))}
+    </nav>
+  </div>
+  <a class="hero-explore" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
+</section>
+
+<style>
+.hero {
+  --hero-height: max(40rem, 100dvh);
+
+  position: relative;
+  min-height: var(--hero-height);
+  padding: calc(var(--header-height) + 2rem) var(--page-x) 3rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  isolation: isolate;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: calc(var(--hero-height) - var(--header-height) - 5rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hero-title-mask {
+  --hero-title-overshoot: clamp(0.75rem, 1.2vw, 1.25rem);
+
+  overflow: hidden;
+  width: 100%;
+  padding-block: var(--hero-title-overshoot);
+  margin-block: calc(-1 * var(--hero-title-overshoot));
+}
+
+.hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(5.2rem, 11.7vw, 11rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+  text-wrap: balance;
+}
+
+.hero-statement {
+  max-width: 54rem;
+  margin: clamp(1.75rem, 4vh, 3rem) auto 0;
+  color: var(--text);
+  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
+  letter-spacing: 0.008em;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.hero-topics {
+  margin: 0.75rem auto 0;
+  color: var(--text-muted);
+  font-size: clamp(0.8rem, 1vw, 0.95rem);
+  letter-spacing: 0.025em;
+}
+
+.hero-links {
+  display: flex;
+  margin-top: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  pointer-events: auto;
+}
+
+.hero-links a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem clamp(0.85rem, 2vw, 1.75rem);
+  border-right: 1px solid var(--signal);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  letter-spacing: 0.025em;
+  transition: color 220ms ease, transform 220ms ease;
+}
+
+.hero-links a:last-child {
+  border-right: 0;
+}
+
+.hero-links a:hover {
+  color: var(--text);
+  transform: translateY(-2px);
+}
+
+.hero-explore {
+  position: absolute;
+  z-index: 2;
+  bottom: 1rem;
+  left: 50%;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.hero-explore span {
+  color: var(--signal);
+  transition: transform 220ms ease;
+}
+
+.hero-explore:hover span {
+  transform: translateY(3px);
+}
+
+@media (max-width: 640px) {
+  .hero {
+    --hero-height: max(36rem, 100dvh);
+
+    padding-bottom: 4rem;
+  }
+
+  .hero-copy {
+    min-height: calc(var(--hero-height) - var(--header-height) - 6rem);
+  }
+
+  .hero-title {
+    font-size: clamp(4.2rem, 21.5vw, 7rem);
+    line-height: 0.82;
+  }
+
+  .hero-statement {
+    max-width: 22rem;
+    font-size: 1rem;
+  }
+
+  .hero-topics {
+    max-width: 18rem;
+    font-size: 0.8rem;
+  }
+
+  .hero-links {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.25rem 0;
+  }
+
+  .hero-links a:nth-child(2) {
+    border-right: 0;
+  }
+}
+</style>

@@ -1,51 +1,14 @@
 ---
-import { getEntry, render } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import About from "../components/About.astro";
 import Footer from "../components/Footer.astro";
-import LatentField from "../components/LatentField.astro";
+import Hero from "../components/Hero.astro";
 import WorkSection from "../components/WorkSection.astro";
-import { mailto, profile } from "../data/profile";
-
-const about = await getEntry("about", "about");
-if (!about) throw new Error("Missing src/content/about.md");
-const { Content: AboutBody } = await render(about);
 ---
 
 <BaseLayout page="home">
-  <section class="hero" aria-labelledby="hero-title">
-    <LatentField />
-    <div class="hero-copy">
-      <div class="hero-title-mask">
-        <h1 class="hero-title" id="hero-title">{profile.name}</h1>
-      </div>
-      <p class="hero-statement">
-        {profile.statement}
-      </p>
-      <p class="hero-topics">
-        {profile.topics.join(" · ")}
-      </p>
-      <nav class="hero-links" aria-label="Contact and profiles">
-        <a href={mailto}>Email</a>
-        {profile.profiles.map((link) => (
-          <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
-        ))}
-      </nav>
-    </div>
-    <a class="hero-explore" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
-  </section>
-
-  <section class="home-section" id="home-section" aria-labelledby="about-title">
-    <div class="about-grid">
-      <div class="about-copy" data-reveal>
-        <h2 id="about-title">{about.data.heading}</h2>
-        <div class="about-copy-body">
-          <AboutBody />
-        </div>
-      </div>
-    </div>
-  </section>
-
+  <Hero />
+  <About />
   <WorkSection />
-
   <Footer />
 </BaseLayout>
