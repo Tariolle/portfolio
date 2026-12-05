@@ -1,5 +1,4 @@
 ---
-import RobotMark from "./RobotMark.astro";
 import { profile } from "../data/profile";
 
 interface Props {
@@ -10,29 +9,36 @@ const { activePage } = Astro.props;
 const sectionHref = (section: string) => activePage === "home" ? `#${section}` : `/#${section}`;
 
 const links = [
-  { label: "About", href: sectionHref("home-section"), page: "home", section: "home-section" },
-  { label: "Work", href: sectionHref("work"), page: undefined, section: "work" },
-  { label: "CV", href: "/cv.pdf", page: undefined, section: undefined },
+  { label: "Work", href: sectionHref("work"), section: "work" },
+  { label: "About", href: sectionHref("about"), section: "about" },
+  { label: "Contact", href: sectionHref("contact"), section: "contact" },
 ] as const;
+
+// "Florent Tariolle" collapses to "F. Tariolle" on scroll: the letters after the initial fold away
+// and the period unfolds. The visible name is decorative; the link carries the accessible name.
+const [initial = "", ...rest] = profile.name.split(" ")[0] ?? "";
+const surname = profile.name.split(" ").slice(1).join(" ");
 ---
 
 <header class="site-header" data-site-header>
   <div class="site-header-inner">
-    <a class="site-mark" href="/" aria-label={`${profile.name}, home`}>
-      <RobotMark />
+    <a class="brand" href="/" aria-label={`${profile.name}, home`} data-brand>
+      <span class="brand-name" aria-hidden="true">
+        <span>{initial}</span><span class="brand-fold">{rest.map((letter, index) => (
+          <span class="brand-letter" style={`--i:${index};--r:${rest.length - 1 - index}`}>{letter}</span>
+        ))}</span><span class="brand-dot">.</span><span> {surname}</span>
+      </span>
     </a>
 
     <nav class="desktop-nav" aria-label="Primary navigation">
       {links.map((link) => (
-        <a
-          class:list={["nav-link", { active: Boolean(link.page && activePage === link.page) }]}
-          href={link.href}
-          aria-current={link.page && activePage === link.page ? (link.section ? "location" : "page") : undefined}
-          data-nav-section={link.section}
-        >
+        <a class="nav-link" href={link.href} data-nav-section={activePage === "home" ? link.section : undefined}>
           {link.label}
         </a>
       ))}
+      <a class="nav-cv" href="/cv.pdf">
+        CV <span aria-hidden="true">↓</span>
+      </a>
     </nav>
 
     <button class="menu-trigger" popovertarget="mobile-menu" aria-label="Open navigation">
@@ -43,61 +49,59 @@ const links = [
 
   <div class="mobile-menu" id="mobile-menu" popover>
     <div class="mobile-menu-top">
-      <span class="eyebrow">Navigation</span>
+      <span class="mobile-menu-name">{profile.name}</span>
       <button class="menu-close" popovertarget="mobile-menu" popovertargetaction="hide">Close</button>
     </div>
     <nav aria-label="Mobile navigation">
-      {links.map((link, index) => (
-        <a href={link.href}>
-          <span>{String(index + 1).padStart(2, "0")}</span>
-          {link.label}
-        </a>
+      {[...links, { label: "CV", href: "/cv.pdf", section: undefined }].map((link) => (
+        <a href={link.href}>{link.label}</a>
       ))}
     </nav>
-    <p>{profile.role}<br />{profile.location}</p>
+    <a class="mobile-menu-email" href={`mailto:${profile.email}`}>{profile.email}</a>
   </div>
 </header>
 
 <script>
+  // Measure each folding letter so its width can transition to and from zero.
+  const brand = document.querySelector<HTMLElement>("[data-brand]");
+  const measureBrand = () => {
+    if (!brand) return;
+    brand.classList.remove("is-measured");
+    brand.querySelectorAll<HTMLElement>(".brand-letter, .brand-dot").forEach((part) => {
+      part.style.removeProperty("--w");
+      part.style.setProperty("--w", `${part.getBoundingClientRect().width}px`);
+    });
+    brand.classList.add("is-measured");
+  };
+  measureBrand();
+  void document.fonts.ready.then(measureBrand);
+
   const mobileMenu = document.querySelector<HTMLElement>("#mobile-menu");
   mobileMenu?.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => mobileMenu.hidePopover());
   });
 
-  const sectionLinks = Array.from(
-    document.querySelectorAll<HTMLAnchorElement>("[data-nav-section]"),
-  );
+  // Highlight the section currently under the header.
+  const sectionLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav-section]"));
   const sections = sectionLinks
-    .map((link) => {
-      const id = link.dataset.navSection;
-      return id ? document.getElementById(id) : null;
-    })
+    .map((link) => document.getElementById(link.dataset.navSection ?? ""))
     .filter((section): section is HTMLElement => section !== null);
 
-  if (sectionLinks.length && sections.length) {
+  if (sections.length) {
     let frame = 0;
-
     const updateActiveSection = () => {
       frame = 0;
-      const threshold = window.innerHeight * 0.42;
-      const activeSection = sections
-        .filter((section) => section.getBoundingClientRect().top <= threshold)
-        .at(-1)?.id ?? sections[0]?.id;
-
+      const threshold = window.innerHeight * 0.4;
+      const active = sections.filter((section) => section.getBoundingClientRect().top <= threshold).at(-1)?.id;
       sectionLinks.forEach((link) => {
-        const active = link.dataset.navSection === activeSection;
-        link.classList.toggle("active", active);
-        active
-          ? link.setAttribute("aria-current", "location")
-          : link.removeAttribute("aria-current");
+        const isActive = link.dataset.navSection === active;
+        link.classList.toggle("active", isActive);
+        isActive ? link.setAttribute("aria-current", "location") : link.removeAttribute("aria-current");
       });
     };
-
     const requestUpdate = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(updateActiveSection);
+      if (!frame) frame = window.requestAnimationFrame(updateActiveSection);
     };
-
     window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", requestUpdate);
     updateActiveSection();
@@ -105,100 +109,213 @@ const links = [
 </script>
 
 <style>
-.eyebrow {
-  margin: 0;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 400;
-  letter-spacing: 0.16em;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-
 .site-header {
   position: fixed;
   z-index: 100;
   top: 0;
   left: 0;
-  display: flex;
   width: 100%;
   height: var(--header-height);
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: 0;
-  background: rgb(255 255 255 / 94%);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
-  transition: height 280ms ease, transform 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.site-header-inner {
-  display: flex;
-  width: min(100%, var(--site-width));
-  height: 100%;
-  padding-inline: 2rem;
-  margin: 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  border-right: 1px solid rgb(0 0 0 / 8%);
-  border-left: 1px solid rgb(0 0 0 / 8%);
+  background: rgb(243 242 238 / 0%);
+  border-bottom: 1px solid transparent;
+  transition:
+    height 500ms var(--ease-out),
+    background-color 400ms ease,
+    border-color 400ms ease,
+    backdrop-filter 400ms ease;
 }
 
 .site-header.is-compact {
   height: var(--header-compact-height);
+  background: rgb(243 242 238 / 90%);
+  border-bottom-color: var(--line);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
 
-.site-mark {
-  display: grid;
-  width: 2.75rem;
-  height: 2.25rem;
-  place-items: center;
+.site-header-inner {
+  display: flex;
+  height: 100%;
+  padding-inline: var(--gutter);
+  align-items: center;
+  justify-content: space-between;
 }
 
-.site-mark:hover :global(.robot-mark),
-.site-mark:focus-visible :global(.robot-mark) {
-  transform: scale(1.06) rotate(-2deg);
+/* Over the ink band and the contact band the header switches palette instead of washing them out. */
+.site-header[data-theme="ink"] {
+  --header-text: var(--on-ink);
+  --header-muted: var(--on-ink-muted);
+}
+
+.site-header.is-compact[data-theme="ink"] {
+  background: rgb(13 14 16 / 92%);
+  border-bottom-color: var(--ink-line);
+}
+
+.site-header[data-theme="signal"] {
+  --header-text: #fff;
+  --header-muted: rgb(255 255 255 / 80%);
+}
+
+.site-header.is-compact[data-theme="signal"] {
+  background: rgb(53 50 224 / 92%);
+  border-bottom-color: rgb(255 255 255 / 20%);
+}
+
+.site-header[data-theme="ink"] .nav-cv,
+.site-header[data-theme="signal"] .nav-cv {
+  background: var(--header-text);
+  color: var(--ink);
+}
+
+.site-header[data-theme="ink"] .nav-cv:hover,
+.site-header[data-theme="signal"] .nav-cv:hover {
+  background: var(--header-muted);
+}
+
+/* Brand: "Florent Tariolle" <-> "F. Tariolle" */
+.brand {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--header-text, var(--text));
+  font-size: 1.0625rem;
+  transition: color 300ms ease;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand-name {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: pre;
+}
+
+.brand-fold {
+  display: inline-flex;
+}
+
+.brand-letter,
+.brand-dot {
+  display: inline-block;
+  overflow: hidden;
+}
+
+.brand.is-measured .brand-letter {
+  width: var(--w);
+  transition:
+    width 560ms var(--ease-out) calc(var(--i) * 28ms),
+    opacity 360ms ease calc(var(--i) * 28ms + 120ms),
+    filter 360ms ease calc(var(--i) * 28ms + 120ms),
+    transform 560ms var(--ease-out) calc(var(--i) * 28ms);
+}
+
+.brand-dot {
+  width: 0;
+  opacity: 0;
+}
+
+.brand.is-measured .brand-dot {
+  transform: translateY(-0.3em);
+  transition:
+    width 480ms var(--ease-out),
+    opacity 220ms ease,
+    transform 480ms var(--ease-out);
+}
+
+.is-compact .brand.is-measured .brand-letter {
+  width: 0;
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateX(-0.25em);
+  transition:
+    width 520ms var(--ease-out) calc(var(--r) * 26ms),
+    opacity 200ms ease calc(var(--r) * 26ms),
+    filter 200ms ease calc(var(--r) * 26ms),
+    transform 520ms var(--ease-out) calc(var(--r) * 26ms);
+}
+
+.is-compact .brand.is-measured .brand-dot {
+  width: var(--w);
+  opacity: 1;
+  transform: none;
+  transition:
+    width 480ms var(--ease-out) 140ms,
+    opacity 320ms ease 260ms,
+    transform 560ms var(--ease-out) 220ms;
+}
+
+/* Measuring pass: everything at natural width, no transitions. */
+.brand:not(.is-measured) .brand-dot {
+  width: auto;
+  position: absolute;
+  visibility: hidden;
 }
 
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: clamp(1.5rem, 2.4vw, 3rem);
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
 }
 
 .nav-link {
   position: relative;
   padding-block: 0.4rem;
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: normal;
+  color: var(--header-muted, var(--text-muted));
+  font-size: 0.875rem;
+  font-weight: 450;
+  transition: color 200ms ease;
 }
 
 .nav-link::after {
   position: absolute;
   right: 0;
-  bottom: 0;
+  bottom: 0.1rem;
   left: 0;
   height: 1px;
-  background: var(--text);
+  background: currentColor;
   content: "";
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 260ms ease;
+  transition: transform 420ms var(--ease-out);
 }
 
 .nav-link:hover,
 .nav-link.active {
-  color: var(--text);
+  color: var(--header-text, var(--text));
 }
 
 .nav-link:hover::after,
 .nav-link.active::after {
   transform: scaleX(1);
   transform-origin: left;
+}
+
+.nav-cv {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 220ms ease;
+}
+
+.nav-cv:hover {
+  background: var(--signal);
+}
+
+.nav-cv span:last-child {
+  transition: transform 420ms var(--ease-out);
+}
+
+.nav-cv:hover span:last-child {
+  transform: translateY(2px);
 }
 
 .menu-trigger {
@@ -209,25 +326,27 @@ const links = [
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--header-text, var(--text));
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .menu-trigger-lines,
 .menu-trigger-lines::after {
   display: block;
   width: 1.4rem;
-  height: 1px;
+  height: 1.5px;
   background: currentColor;
   content: "";
 }
 
+.menu-trigger-lines {
+  transform: translateY(-0.2rem);
+}
+
 .menu-trigger-lines::after {
-  transform: translateY(0.35rem);
+  transform: translateY(0.4rem);
 }
 
 .mobile-menu {
@@ -235,9 +354,9 @@ const links = [
   height: 100%;
   max-width: none;
   max-height: none;
-  padding: 1.5rem var(--page-x) 2.25rem;
+  padding: 1rem var(--page-x) 2rem;
   margin: 0;
-  background: var(--bg-raised);
+  background: var(--bg);
   border: 0;
   color: var(--text);
 }
@@ -248,14 +367,14 @@ const links = [
 }
 
 .mobile-menu::backdrop {
-  background: rgb(24 24 27 / 15%);
+  background: rgb(13 14 16 / 20%);
 }
 
 .mobile-menu-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 1.5rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -267,10 +386,8 @@ const links = [
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .mobile-menu nav {
@@ -280,26 +397,24 @@ const links = [
 }
 
 .mobile-menu nav a {
-  display: grid;
-  grid-template-columns: 2.5rem 1fr;
-  align-items: baseline;
-  padding-block: 0.4rem;
-  font-family: var(--font-display);
-  font-size: clamp(3rem, 14vw, 5.5rem);
-  line-height: 0.98;
+  display: block;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(2.75rem, 13vw, 4.5rem);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
-.mobile-menu nav a span {
-  color: var(--signal);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
+.mobile-menu-name {
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
-.mobile-menu > p {
-  margin: 0;
+.mobile-menu-email {
+  align-self: end;
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
 }
 
 @media (max-width: 900px) {
@@ -309,18 +424,6 @@ const links = [
 
   .menu-trigger {
     display: inline-flex;
-  }
-}
-
-@media (max-width: 640px) {
-  .site-header {
-    background: rgb(255 255 255 / 96%);
-  }
-
-  .site-header-inner {
-    padding-inline: 1.25rem;
-    border-right: 0;
-    border-left: 0;
   }
 }
 </style>

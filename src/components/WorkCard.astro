@@ -1,0 +1,436 @@
+---
+import { getImage, Image } from "astro:assets";
+import { render, type CollectionEntry } from "astro:content";
+import RoseDiagram from "./RoseDiagram.astro";
+
+interface Props {
+  item: CollectionEntry<"work">;
+  feature?: boolean;
+}
+
+const { item, feature = false } = Astro.props;
+const { data } = item;
+const { visual } = data;
+const { Content } = await render(item);
+const primaryLink = data.links[0];
+const titleId = `work-${item.id}-title`;
+
+// Videos get an optimized poster; it is also the still frame shown under reduced motion.
+const poster = visual?.video && visual.image
+  ? await getImage({ src: visual.image, width: feature ? 1280 : 960, format: "webp" })
+  : undefined;
+const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 100vw, 42vw";
+---
+
+<article
+  class:list={["card", { "card--feature": feature }]}
+  aria-labelledby={titleId}
+  data-work-item
+  data-work-categories={data.categories.join(" ")}
+>
+  {visual && (
+    <figure class="card-figure">
+      <div class:list={["card-media", `plate-${visual.plate}`]} style={`--ratio:${visual.ratio}`}>
+        {visual.video ? (
+          <>
+            <video
+              src={visual.video}
+              poster={poster?.src}
+              muted
+              loop
+              playsinline
+              preload={feature ? "metadata" : "none"}
+              aria-label={visual.alt}
+              data-inview-video
+            ></video>
+            <button class="media-toggle" type="button" data-video-toggle aria-label={`Play ${data.title} video`}>
+              <span class="media-toggle-icon" aria-hidden="true"></span>
+              <span class="media-toggle-text" aria-hidden="true">Play</span>
+            </button>
+          </>
+        ) : visual.panels ? (
+          <div class="panels">
+            {visual.panels.map((panel, panelIndex) => (
+              <div class="panel">
+                <Image
+                  src={panel.image}
+                  alt={panelIndex === 0 ? visual.alt : ""}
+                  widths={[240, 400]}
+                  sizes="(max-width: 900px) 45vw, 20vw"
+                  loading="lazy"
+                />
+                <span class="panel-label">{panel.label}</span>
+              </div>
+            ))}
+          </div>
+        ) : visual.image ? (
+          <Image
+            class="media-image"
+            src={visual.image}
+            alt={visual.alt}
+            widths={[480, 800, 1200, 1600]}
+            sizes={sizes}
+            loading="lazy"
+          />
+        ) : visual.diagram === "rose-architecture" ? (
+          <>
+            <RoseDiagram />
+            <span class="sr-only">{visual.alt}</span>
+          </>
+        ) : null}
+      </div>
+      <figcaption>
+        {visual.caption}
+        {visual.credit && <span class="caption-credit"> {visual.credit}.</span>}
+      </figcaption>
+    </figure>
+  )}
+
+  <div class="card-body">
+    <div class="card-meta">
+      <span>{data.labels.join(" · ")}</span>
+      <span class="card-year">{data.year}</span>
+    </div>
+
+    <h3 id={titleId}>
+      {primaryLink ? (
+        <a href={primaryLink.href} target="_blank" rel="noreferrer">{data.title}</a>
+      ) : data.title}
+    </h3>
+    <p class="card-context">
+      {data.context}
+      {data.stars !== undefined && (
+        <span class="card-stars"> · {data.stars.toLocaleString("en-US")} stars</span>
+      )}
+    </p>
+    <div class="card-description"><Content /></div>
+
+    {data.links.length > 0 && (
+      <ul class="card-links" aria-label={`${data.title} links`}>
+        {data.links.map((link) => (
+          <li>
+            <a href={link.href} target="_blank" rel="noreferrer">
+              {link.label} <span aria-hidden="true">↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</article>
+
+<style>
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--ink-line);
+  border-radius: 22px;
+  background: var(--ink-raised);
+  color: var(--on-ink);
+  transition: border-color 300ms ease;
+}
+
+.card[hidden] {
+  display: none;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--ink-line-strong);
+}
+
+.card--feature {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: stretch;
+}
+
+/* Media */
+.card-figure {
+  margin: 0;
+}
+
+.card-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ratio);
+  border-radius: 14px;
+  isolation: isolate;
+}
+
+.plate-white {
+  background: #fff;
+}
+
+.plate-paper {
+  background: #fafafa;
+}
+
+.plate-ink {
+  background: var(--ink);
+}
+
+.card-media video,
+.card-media :global(.media-image) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.plate-white video {
+  padding: clamp(0.75rem, 2.5vw, 1.75rem);
+}
+
+.plate-white :global(.media-image) {
+  padding: clamp(0.75rem, 2.5vw, 1.75rem);
+}
+
+
+.panels {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.panel {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  place-items: center;
+}
+
+.panel :global(img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.panel-label {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  background: rgb(250 250 250 / 92%);
+  color: #26272b;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.media-toggle {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem 0 0.7rem;
+  border: 1px solid rgb(237 236 231 / 18%);
+  border-radius: 999px;
+  background: rgb(13 14 16 / 72%);
+  color: var(--on-ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.media-toggle:hover {
+  border-color: var(--signal-on-ink);
+}
+
+.media-toggle:focus-visible {
+  outline-color: var(--signal-on-ink);
+}
+
+/* Play triangle by default, pause bars while playing. */
+.media-toggle-icon {
+  width: 0.55rem;
+  height: 0.6rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.media-toggle[data-playing] .media-toggle-icon {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0);
+}
+
+figcaption {
+  padding: 0.85rem 0.5rem 0.25rem;
+  color: var(--on-ink-faint);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.caption-credit {
+  color: var(--on-ink-muted);
+}
+
+/* Body */
+.card-body {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1rem 1rem;
+}
+
+.card--feature .card-body {
+  padding: 1.25rem 1.25rem 1rem 2rem;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ink-line);
+  color: var(--on-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card-year {
+  margin-left: auto;
+}
+
+.card h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+  font-weight: 350;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.card--feature h3 {
+  font-size: clamp(2.25rem, 4vw, 3.6rem);
+  font-weight: 300;
+}
+
+.card h3 a {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 520ms var(--ease-out), color 200ms ease;
+}
+
+.card h3 a:hover,
+.card h3 a:focus-visible {
+  background-size: 100% 1px;
+}
+
+.card h3 a:focus-visible {
+  outline-color: var(--signal-on-ink);
+}
+
+.card-context {
+  margin: 0 0 1.1rem;
+  color: var(--signal-on-ink);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
+
+.card-stars {
+  color: var(--on-ink-faint);
+}
+
+.card-description {
+  max-width: 40rem;
+  color: var(--on-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.card-description :global(p) {
+  margin: 0;
+}
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: auto 0 0;
+  padding-top: 1.5rem;
+  list-style: none;
+}
+
+.card-links a {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--ink-line-strong);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.card-links a:hover {
+  border-color: var(--on-ink);
+  background: var(--on-ink);
+  color: var(--ink);
+}
+
+.card-links a:focus-visible {
+  outline-color: var(--signal-on-ink);
+}
+
+@media (max-width: 1100px) {
+  .card--feature {
+    grid-template-columns: 1fr;
+  }
+
+  .card--feature .card-body {
+    padding: 1.5rem 1rem 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 0.5rem;
+    border-radius: 18px;
+  }
+
+  .card-media {
+    border-radius: 12px;
+  }
+
+  .card-body,
+  .card--feature .card-body {
+    padding: 1.25rem 0.6rem 0.75rem;
+  }
+
+  .card-links a {
+    min-height: 2.75rem;
+  }
+
+  figcaption {
+    padding-inline: 0.35rem;
+  }
+
+  .card-media:has(:global(.rose)) {
+    aspect-ratio: auto;
+  }
+}
+</style>

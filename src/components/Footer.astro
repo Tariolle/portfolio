@@ -2,69 +2,105 @@
 import { mailto, profile } from "../data/profile";
 ---
 
-<footer class="site-footer site-footer--compact">
-  <div class="footer-compact-inner">
-    <p>© {new Date().getFullYear()} {profile.name}</p>
-    <a href={mailto}>
-      Let&apos;s build something together <span aria-hidden="true">↗</span>
+<footer class="contact" id="contact" aria-labelledby="contact-title" data-header-theme="signal">
+  <div class="contact-main">
+    <h2 id="contact-title">Let&apos;s build something together.</h2>
+    <a class="contact-email" href={mailto}>
+      {profile.email} <span aria-hidden="true">↗</span>
     </a>
+  </div>
+  <div class="contact-bottom">
+    <p>© {new Date().getFullYear()} {profile.name}</p>
+    <nav aria-label="Profiles">
+      {profile.profiles.map((link) => (
+        <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+      ))}
+      <a href="/cv.pdf">CV</a>
+    </nav>
   </div>
 </footer>
 
 <style>
-.site-footer.site-footer--compact {
-  width: 100vw;
-  padding: 0;
-  margin-left: calc(50% - 50vw);
-  background: var(--bg);
-  border-top: 1px solid rgb(0 0 0 / 8%);
-  color: var(--text);
-  font-family: var(--font-sans);
-}
-
-.footer-compact-inner {
+.contact {
   display: grid;
-  width: min(100%, var(--site-width));
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 2.5rem;
-  padding: 2rem;
-  margin: 0 auto;
-  border-right: 1px solid rgb(0 0 0 / 8%);
-  border-left: 1px solid rgb(0 0 0 / 8%);
-  color: var(--text-faint);
-  font-size: 0.75rem;
+  gap: clamp(4rem, 9vw, 8rem);
+  padding: clamp(4.5rem, 9vw, 8rem) var(--gutter) 2rem;
+  background: var(--signal);
+  color: #fff;
+  scroll-margin-top: calc(var(--header-compact-height) - 1px);
 }
 
-.footer-compact-inner p {
+.contact h2 {
+  max-width: 14ch;
   margin: 0;
+  font-size: clamp(2.6rem, 6.4vw, 6.1rem);
+  font-weight: 300;
+  letter-spacing: -0.048em;
+  line-height: 0.97;
+  text-wrap: balance;
 }
 
-.footer-compact-inner a:last-child {
-  justify-self: end;
-  color: var(--text);
+.contact-email {
+  display: inline-flex;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-bottom: 0.2rem;
+  font-size: clamp(1.125rem, 2.2vw, 1.75rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  background: linear-gradient(rgb(255 255 255 / 45%), rgb(255 255 255 / 45%)) 0 100% / 100% 1px no-repeat;
+  transition: background-image 200ms ease;
 }
 
-.footer-compact-inner a:hover {
-  color: var(--signal);
+.contact-email:hover {
+  background-image: linear-gradient(#fff, #fff);
 }
 
-@media (max-width: 640px) {
-  .footer-compact-inner {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    padding: 1.5rem 1.25rem;
-    border-right: 0;
-    border-left: 0;
-  }
+.contact-email span {
+  transition: transform 300ms var(--ease-out);
+}
 
-  .site-footer.site-footer--compact {
-    width: 100%;
-    margin-left: 0;
-  }
+.contact-email:hover span {
+  transform: translate(3px, -3px);
+}
 
-  .footer-compact-inner a:last-child {
-    justify-self: start;
-  }
+.contact a:focus-visible {
+  outline-color: #fff;
+}
+
+.contact-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 28%);
+  font-size: 0.875rem;
+}
+
+.contact-bottom p {
+  margin: 0;
+  color: rgb(255 255 255 / 78%);
+}
+
+.contact-bottom nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.contact-bottom nav a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: #fff;
+}
+
+.contact-bottom nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 </style>

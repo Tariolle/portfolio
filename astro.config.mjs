@@ -18,25 +18,25 @@ const externalLinksInNewTab = {
 export default defineConfig({
   site: "https://tariolle.com",
   output: "static",
-  // Latin subsets of the @fontsource-variable packages, self-hosted and preloaded. Astro also
-  // generates metric-matched fallbacks, so text does not jump when the web fonts arrive.
+  // Latin subsets of the @fontsource-variable packages (SIL Open Font License), self-hosted and preloaded.
+  // Astro also generates metric-matched fallbacks, so text does not jump when the web fonts arrive.
   fonts: [
     {
       provider: fontProviders.local(),
-      name: "Inter",
-      cssVariable: "--font-inter",
+      name: "Geist",
+      cssVariable: "--font-geist",
       fallbacks: ["sans-serif"],
       options: {
-        variants: [{ src: ["@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"], weight: "100 900", style: "normal" }],
+        variants: [{ src: ["@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"], weight: "100 900", style: "normal" }],
       },
     },
     {
       provider: fontProviders.local(),
-      name: "Newsreader",
-      cssVariable: "--font-newsreader",
-      fallbacks: ["serif"],
+      name: "Geist Mono",
+      cssVariable: "--font-geist-mono",
+      fallbacks: ["monospace"],
       options: {
-        variants: [{ src: ["@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2"], weight: "200 800", style: "normal" }],
+        variants: [{ src: ["@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2"], weight: "100 900", style: "normal" }],
       },
     },
   ],
@@ -52,12 +52,5 @@ export default defineConfig({
   },
   build: {
     format: "directory",
-  },
-  vite: {
-    build: {
-      target: "esnext",
-      // The homepage-only Three.js renderer is isolated in its own 526 kB minified chunk.
-      chunkSizeWarningLimit: 550,
-    },
   },
 });

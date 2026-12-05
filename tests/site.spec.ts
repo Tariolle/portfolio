@@ -24,12 +24,14 @@ test("homepage renders every section without errors", async ({ page }, testInfo)
   await page.goto("/");
 
   await expect(page).toHaveTitle("Florent Tariolle");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Florent Tariolle");
-  await expect(page.locator("#home-section h2")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("I build deep neural networks that think, predict and act.");
+  await expect(page.locator("#about h2")).toBeVisible();
   await expect(page.locator("[data-work-item]")).toHaveCount(workItemCount);
 
   // Astro skips optimized images it cannot generate without failing the build.
+  // Work images are lazy-loaded, so bring each one into view first.
   for (const image of await page.locator("img").all()) {
+    await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   }
 
@@ -41,7 +43,7 @@ test("homepage renders every section without errors", async ({ page }, testInfo)
   expect(errors).toEqual([]);
 });
 
-test("work filters and search narrow the list", async ({ page }) => {
+test("work filters narrow the list", async ({ page }) => {
   await page.goto("/");
   const items = page.locator("[data-work-item]");
 
@@ -51,12 +53,25 @@ test("work filters and search narrow the list", async ({ page }) => {
     await expect(item).toHaveAttribute("data-work-categories", /publications/);
   }
 
-  await page.locator("[data-work-search]").fill("no such project zzz");
-  await expect(items.filter({ visible: true })).toHaveCount(0);
-  await expect(page.locator("[data-work-empty]")).toBeVisible();
+  await page.locator("[data-work-filter=all]").click();
+  await expect(page).not.toHaveURL(/filter=/);
+  await expect(items.filter({ visible: true })).toHaveCount(workItemCount);
 
-  await page.goto("/?filter=projects&q=visualtorch");
-  await expect(items.filter({ visible: true })).toHaveCount(1);
+  await page.goto("/?filter=projects");
+  await expect(page.locator("[data-work-filter=projects]")).toHaveAttribute("aria-pressed", "true");
+  for (const item of await items.filter({ visible: true }).all()) {
+    await expect(item).toHaveAttribute("data-work-categories", /projects/);
+  }
+});
+
+test("the header name folds to its short form on scroll", async ({ page }) => {
+  await page.goto("/");
+  const header = page.locator("[data-site-header]");
+  await expect(header).not.toHaveClass(/is-compact/);
+  await page.mouse.wheel(0, 600);
+  await expect(header).toHaveClass(/is-compact/);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(header).not.toHaveClass(/is-compact/);
 });
 
 test("internal links and the CV resolve", async ({ page, request }) => {
