@@ -20,7 +20,6 @@ const comparisons = survival.reduce((count, level) => count + level.seeds.length
   <p class="key" aria-hidden="true">
     <span class="key-item"><span class="dot dot--bc"></span>Imitation only</span>
     <span class="key-item"><span class="dot dot--ppo"></span>After practice</span>
-    <span class="key-item"><span class="dot dot--ppo dot--open"></span>After practice, gain not significant</span>
     <span class="key-item"><span class="tick"></span>No jumping</span>
   </p>
 
@@ -40,7 +39,7 @@ const comparisons = survival.reduce((count, level) => count + level.seeds.length
             <div class="seed">
               <span class="span" style={`left:${x(seed.bc)};width:calc(${x(seed.ppo)} - ${x(seed.bc)})`}></span>
               <span class="dot dot--bc" style={`left:${x(seed.bc)}`}></span>
-              <span class:list={["dot", "dot--ppo", { "dot--open": seed.ci[0] <= 0 }]} style={`left:${x(seed.ppo)}`}></span>
+              <span class="dot dot--ppo" style={`left:${x(seed.ppo)}`}></span>
             </div>
           ))}
         </div>
@@ -60,7 +59,6 @@ const comparisons = survival.reduce((count, level) => count + level.seeds.length
   <figcaption>
     Each line is one action-model seed, from its imitation policy to the same policy after
     practice in the world model. 25 live attempts per policy and seed; the no-jumping mark averages 10.
-    “Not significant”: the 95% interval of that seed’s gain includes zero.
   </figcaption>
 
   <details>
@@ -206,11 +204,6 @@ const comparisons = survival.reduce((count, level) => count + level.seeds.length
 
 .dot--ppo {
   background: var(--accent);
-}
-
-.dot--open {
-  border-color: var(--accent);
-  background: var(--bg);
 }
 
 .tick {

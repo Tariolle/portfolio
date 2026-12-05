@@ -5,7 +5,7 @@ import type { ImageMetadata } from "astro";
 import dreamEmptyLevel from "../assets/dash-vmc/dream-empty-level.jpg";
 import dreamEndlessEnding from "../assets/dash-vmc/dream-endless-ending.jpg";
 import dreamImpossibleObstacle from "../assets/dash-vmc/dream-impossible-obstacle.jpg";
-import dreamImpossibleWall from "../assets/dash-vmc/dream-impossible-wall.jpg";
+import dreamImpossibleState from "../assets/dash-vmc/dream-impossible-state.jpg";
 import dreamInfiniteReplication from "../assets/dash-vmc/dream-infinite-replication.jpg";
 import liveFrame from "../assets/dash-vmc/see-1-frame.png";
 import liveCrop from "../assets/dash-vmc/see-2-crop.png";
@@ -128,30 +128,30 @@ export const dreamFailures: readonly { video: string; poster: ImageMetadata; lab
     video: "/media/dash-vmc/dream-infinite-replication.mp4",
     poster: dreamInfiniteReplication,
     label: "Infinite replication",
-    detail: "The same staircase keeps coming back.",
+    detail: "The ship ends up in a corridor that repeats the same blocks forever.",
   },
   {
     video: "/media/dash-vmc/dream-empty-level.mp4",
     poster: dreamEmptyLevel,
     label: "Empty level",
-    detail: "The pillars thin out until nothing is left to jump over.",
+    detail: "The pillars vanish and the cube runs on across an empty floor.",
   },
   {
     video: "/media/dash-vmc/dream-endless-ending.mp4",
     poster: dreamEndlessEnding,
     label: "Endless ending",
-    detail: "A plausible opening turns into a flat runway that never ends.",
+    detail: "A plausible opening of platforms and spikes fades into an empty floor that never ends.",
   },
   {
-    video: "/media/dash-vmc/dream-impossible-wall.mp4",
-    poster: dreamImpossibleWall,
-    label: "Impossible wall",
-    detail: "A wall appears that no jump can clear.",
+    video: "/media/dash-vmc/dream-impossible-state.mp4",
+    poster: dreamImpossibleState,
+    label: "Impossible state",
+    detail: "Spikes and a wall appear where no input can survive them.",
   },
   {
     video: "/media/dash-vmc/dream-impossible-obstacle.mp4",
     poster: dreamImpossibleObstacle,
     label: "Impossible obstacle",
-    detail: "Blocks float into the path with no way through.",
+    detail: "A staircase rises from floor to ceiling, leaving the ship no way through.",
   },
 ];
