@@ -1,7 +1,11 @@
+---
+import { mailto, profile } from "../data/profile";
+---
+
 <footer class="site-footer site-footer--compact">
   <div class="footer-compact-inner">
-    <p>© 2026 Florent Tariolle</p>
-    <a href="mailto:florent.tariolle@gmail.com">
+    <p>© {new Date().getFullYear()} {profile.name}</p>
+    <a href={mailto}>
       Let&apos;s build something together <span aria-hidden="true">↗</span>
     </a>
   </div>

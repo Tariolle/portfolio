@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/newsreader";
 import Analytics from "@vercel/analytics/astro";
 import Nav from "../components/Nav.astro";
+import { profile } from "../data/profile";
 import "../styles/global.css";
 
 interface Props {
@@ -13,8 +14,8 @@ interface Props {
 }
 
 const {
-  title = "Florent Tariolle",
-  description = "Florent Tariolle works on representation learning, world models, reinforcement learning, and self-supervised learning.",
+  title = profile.name,
+  description = profile.description,
   page,
   image = "/images/og-portfolio-light.png",
 } = Astro.props;
@@ -30,7 +31,7 @@ const socialImage = new URL(image, Astro.site);
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="author" content="Florent Tariolle" />
+    <meta name="author" content={profile.name} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

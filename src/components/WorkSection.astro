@@ -1,7 +1,10 @@
 ---
 import RobotMark from "./RobotMark.astro";
 import WorkRow from "./WorkRow.astro";
-import { workItems } from "../data/work";
+import { getCollection } from "astro:content";
+import { mailto } from "../data/profile";
+
+const workItems = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
 
 const filters = [
   { value: "all", label: "All work" },
@@ -21,7 +24,7 @@ const filters = [
     </div>
     <div class="work-intro-actions">
       <a class="work-button work-button--primary" href="/cv.pdf">View my CV</a>
-      <a class="work-button" href="mailto:florent.tariolle@gmail.com">
+      <a class="work-button" href={mailto}>
         Get in touch <span aria-hidden="true">↗</span>
       </a>
     </div>

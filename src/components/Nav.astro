@@ -1,5 +1,6 @@
 ---
 import RobotMark from "./RobotMark.astro";
+import { profile } from "../data/profile";
 
 interface Props {
   activePage?: "home" | undefined;
@@ -17,7 +18,7 @@ const links = [
 
 <header class="site-header" data-site-header>
   <div class="site-header-inner">
-    <a class="site-mark" href="/" aria-label="Florent Tariolle, home">
+    <a class="site-mark" href="/" aria-label={`${profile.name}, home`}>
       <RobotMark />
     </a>
 
@@ -53,7 +54,7 @@ const links = [
         </a>
       ))}
     </nav>
-    <p>Deep learning research<br />Rouen, France</p>
+    <p>{profile.role}<br />{profile.location}</p>
   </div>
 </header>
 

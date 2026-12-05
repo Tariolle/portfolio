@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { profile } from "../data/profile";
 ---
 
-<BaseLayout title="Florent Tariolle - Page Not Found">
+<BaseLayout title={`${profile.name} - Page Not Found`}>
   <header class="page-hero not-found">
     <span class="page-hero-index">404</span>
     <div class="not-found-content">

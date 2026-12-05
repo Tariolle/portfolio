@@ -1,8 +1,14 @@
 ---
+import { getEntry, render } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Footer from "../components/Footer.astro";
 import LatentField from "../components/LatentField.astro";
 import WorkSection from "../components/WorkSection.astro";
+import { mailto, profile } from "../data/profile";
+
+const about = await getEntry("about", "about");
+if (!about) throw new Error("Missing src/content/about.md");
+const { Content: AboutBody } = await render(about);
 ---
 
 <BaseLayout page="home">
@@ -10,19 +16,19 @@ import WorkSection from "../components/WorkSection.astro";
     <LatentField />
     <div class="hero-copy">
       <div class="hero-title-mask">
-        <h1 class="hero-title" id="hero-title">Florent Tariolle</h1>
+        <h1 class="hero-title" id="hero-title">{profile.name}</h1>
       </div>
       <p class="hero-statement">
-        I build deep neural networks that think, predict and act.
+        {profile.statement}
       </p>
       <p class="hero-topics">
-        World models · Self-supervised learning · Reinforcement learning
+        {profile.topics.join(" · ")}
       </p>
       <nav class="hero-links" aria-label="Contact and profiles">
-        <a href="mailto:florent.tariolle@gmail.com">Email</a>
-        <a href="https://github.com/Tariolle" target="_blank" rel="noreferrer">GitHub</a>
-        <a href="https://scholar.google.com/citations?user=z5QWV8kAAAAJ" target="_blank" rel="noreferrer">Scholar</a>
-        <a href="https://www.linkedin.com/in/florent-tariolle/" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a href={mailto}>Email</a>
+        {profile.profiles.map((link) => (
+          <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+        ))}
       </nav>
     </div>
     <a class="hero-explore" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
@@ -31,24 +37,9 @@ import WorkSection from "../components/WorkSection.astro";
   <section class="home-section" id="home-section" aria-labelledby="about-title">
     <div class="about-grid">
       <div class="about-copy" data-reveal>
-        <h2 id="about-title">Research that crosses representation and action.</h2>
+        <h2 id="about-title">{about.data.heading}</h2>
         <div class="about-copy-body">
-          <p>
-            I am an engineering student in Computer Science and Artificial Intelligence at{" "}
-            <a href="https://www.insa-rouen.fr/" target="_blank" rel="noreferrer">INSA Rouen Normandy</a>{" "}
-            and a Master's student in Machine Learning for Artificial Intelligence at the{" "}
-            <a href="https://mastersd.univ-rouen.fr/mlai.php" target="_blank" rel="noreferrer">University of Rouen Normandy</a>.
-          </p>
-          <p>
-            At{" "}<a href="https://www.interdigital.com/video-lab/video-codec-research" target="_blank" rel="noreferrer">InterDigital</a>,
-            I researched learned decoder-side filter selection as an alternative to neural in-loop filtering for VVC (H.266) video decoding, with the aim of reducing compression and quantization artifacts. I contributed to more than 10 patent applications arising from this research. At{" "}
-            <a href="https://www.enedis.fr/" target="_blank" rel="noreferrer">Enedis</a>, my part-time capstone project combines synthetic customer load profiles with measured substation data to build a grid digital twin, with ongoing work on spatial and temporal profile adjustments.
-          </p>
-          <p>
-            Following my research internship,{" "}
-            <a href="https://www.interdigital.com/" target="_blank" rel="noreferrer">InterDigital</a>{" "}
-            retained me as a freelance consultant to help R&amp;D teams adopt the AI tools I built and develop similar tools independently.
-          </p>
+          <AboutBody />
         </div>
       </div>
     </div>

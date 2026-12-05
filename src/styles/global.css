@@ -844,6 +844,10 @@ h3 {
   line-height: 1.65;
 }
 
+.work-index-description p {
+  margin: 0;
+}
+
 .work-index-links {
   display: flex;
   margin-top: 0.65rem;
