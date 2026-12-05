@@ -53,6 +53,37 @@ test("every work card shows its year and links out", async ({ page }) => {
   }
 });
 
+test("the video surface pauses and resumes playback", async ({ page, isMobile }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const card = page.getByRole("article", { name: "DashVMC" });
+  const video = card.locator("video");
+  const toggle = card.getByRole("button", { name: /^(Play|Pause) DashVMC video$/ });
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(toggle).toHaveAccessibleName("Pause DashVMC video");
+
+  const nearCorner = { position: { x: 24, y: 24 } };
+  if (isMobile) await toggle.tap(nearCorner);
+  else await toggle.click(nearCorner);
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(toggle).toHaveAccessibleName("Play DashVMC video");
+  await expect(toggle.locator(".media-toggle-icon")).toHaveCSS("opacity", "1");
+  await toggle.screenshot({ path: testInfo.outputPath("paused-video.png"), animations: "disabled" });
+
+  await page.locator("#about h2").scrollIntoViewIfNeeded();
+  await expect(toggle).not.toBeInViewport();
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(toggle).toBeInViewport();
+  await expect(video).toHaveJSProperty("paused", true);
+
+  if (isMobile) await toggle.tap();
+  else await toggle.press("Space");
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(toggle).toHaveAccessibleName("Pause DashVMC video");
+});
+
 test("the header name folds on scroll while its height stays fixed", async ({ page, isMobile }) => {
   await page.goto("/");
   const header = page.locator("[data-site-header]");

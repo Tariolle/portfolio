@@ -1,20 +1,20 @@
 // Muted loops play while at least a third of them is visible and pause off-screen.
-// Under prefers-reduced-motion they stay on their poster until the visitor presses Play.
-// A visitor's explicit pause is respected until they press Play again.
+// Under prefers-reduced-motion they stay on their poster until the visitor starts playback.
+// A visitor's explicit pause is respected until they resume playback.
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 document.querySelectorAll<HTMLVideoElement>("[data-inview-video]").forEach((video) => {
   const toggle = video.parentElement?.querySelector<HTMLButtonElement>("[data-video-toggle]");
-  const label = toggle?.querySelector<HTMLElement>(".media-toggle-text");
-  const title = toggle?.getAttribute("aria-label")?.replace(/^Play /, "") ?? "video";
+  if (!toggle) return;
+
+  const title = toggle.dataset.videoToggle;
   let userPaused = reducedMotion;
   let inView = false;
 
   const sync = () => {
     const playing = !video.paused;
-    toggle?.toggleAttribute("data-playing", playing);
-    toggle?.setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${title}`);
-    if (label) label.textContent = playing ? "Pause" : "Play";
+    toggle.toggleAttribute("data-playing", playing);
+    toggle.setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${title} video`);
   };
 
   const play = () => void video.play().catch(() => sync());
@@ -22,7 +22,7 @@ document.querySelectorAll<HTMLVideoElement>("[data-inview-video]").forEach((vide
   video.addEventListener("play", sync);
   video.addEventListener("pause", sync);
 
-  toggle?.addEventListener("click", () => {
+  toggle.addEventListener("click", () => {
     if (video.paused) {
       userPaused = false;
       play();

@@ -46,9 +46,8 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
               aria-label={visual.alt}
               data-inview-video
             ></video>
-            <button class="media-toggle" type="button" data-video-toggle aria-label={`Play ${data.title} video`}>
+            <button class="media-toggle" type="button" data-video-toggle={data.title} aria-label={`Play ${data.title} video`}>
               <span class="media-toggle-icon" aria-hidden="true"></span>
-              <span class="media-toggle-text" aria-hidden="true">Play</span>
             </button>
           </>
         ) : visual.panels ? (
@@ -290,46 +289,67 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
 
 .media-toggle {
   position: absolute;
-  z-index: 2;
-  bottom: 0.75rem;
-  left: 0.75rem;
-  display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.8rem 0 0.7rem;
-  border: 1px solid var(--ink-line-strong);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 72%, transparent);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
   color: var(--on-ink);
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  backdrop-filter: blur(6px);
-  transition: background-color 220ms ease, border-color 220ms ease;
+  transition: background-color 180ms ease;
 }
 
-.media-toggle:hover {
-  border-color: var(--signal-on-ink);
+.media-toggle[data-playing] {
+  background: transparent;
 }
 
 .media-toggle:focus-visible {
+  border-radius: inherit;
   outline-color: var(--signal-on-ink);
+  outline-offset: -3px;
 }
 
-/* Play triangle by default, pause bars while playing. */
 .media-toggle-icon {
-  width: 0.55rem;
-  height: 0.6rem;
+  display: grid;
+  width: 3rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--ink-line-strong);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 76%, transparent);
+  transition: opacity 180ms ease;
+}
+
+.media-toggle-icon::before {
+  width: 0.8rem;
+  height: 0.95rem;
+  margin-inline-start: 0.125rem;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: "";
 }
 
 .media-toggle[data-playing] .media-toggle-icon {
-  clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0);
+  opacity: 0;
+}
+
+.media-toggle[data-playing] .media-toggle-icon::before {
+  margin-inline-start: 0;
+  border-inline: 0.24rem solid currentColor;
+  background: none;
+  clip-path: none;
+}
+
+.media-toggle[data-playing]:focus-visible .media-toggle-icon {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .media-toggle[data-playing]:hover .media-toggle-icon {
+    opacity: 1;
+  }
 }
 
 figcaption {
