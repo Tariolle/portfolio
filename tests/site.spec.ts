@@ -69,7 +69,7 @@ test("the video surface pauses and resumes playback", async ({ page, isMobile },
   else await toggle.click(nearCorner);
   await expect(video).toHaveJSProperty("paused", true);
   await expect(toggle).toHaveAccessibleName("Play DashVMC video");
-  await expect(toggle.locator(".media-toggle-icon")).toHaveCSS("opacity", "1");
+  await expect(card.locator(".loop-badge")).toHaveCSS("opacity", "1");
   await toggle.screenshot({ path: testInfo.outputPath("paused-video.png"), animations: "disabled" });
 
   await page.locator("#about h2").scrollIntoViewIfNeeded();

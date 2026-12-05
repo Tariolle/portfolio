@@ -1,8 +1,7 @@
 ---
-import { getImage, Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
-import LockInChart from "./LockInChart.astro";
-import RoseDiagram from "./RoseDiagram.astro";
+import Button from "./Button.astro";
+import WorkVisual from "./WorkVisual.astro";
 
 interface Props {
   item: CollectionEntry<"work">;
@@ -11,16 +10,9 @@ interface Props {
 
 const { item, feature = false } = Astro.props;
 const { data } = item;
-const { visual } = data;
 const { Content } = await render(item);
 const primaryLink = data.links[0];
 const titleId = `work-${item.id}-title`;
-
-// Videos get an optimized poster; it is also the still frame shown under reduced motion.
-const poster = visual?.video && visual.image
-  ? await getImage({ src: visual.image, width: feature ? 1280 : 960, format: "webp" })
-  : undefined;
-const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 100vw, 42vw";
 ---
 
 <article
@@ -28,72 +20,7 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   aria-labelledby={titleId}
   data-work-item
 >
-  {visual && (
-    <figure class:list={["card-figure", { "card-figure--rose": visual.diagram === "rose-architecture" }]}>
-      <div
-        class:list={["card-media", `plate-${visual.plate}`, { "chart-media": visual.panels || visual.diagram === "ots-lock-in" }]}
-        style={`--ratio:${visual.ratio}`}
-      >
-        {visual.video ? (
-          <>
-            <video
-              src={visual.video}
-              poster={poster?.src}
-              muted
-              loop
-              playsinline
-              preload={feature ? "metadata" : "none"}
-              aria-label={visual.alt}
-              data-inview-video
-            ></video>
-            <button class="media-toggle" type="button" data-video-toggle={data.title} aria-label={`Play ${data.title} video`}>
-              <span class="media-toggle-icon" aria-hidden="true"></span>
-            </button>
-          </>
-        ) : visual.panels ? (
-          <div class="panels" role="img" aria-label={visual.alt}>
-            <div class="panels-heading">
-              <strong>JEPA latent space</strong>
-              <div class="panels-legend">
-                <span><i class="normal"></i>Normal</span>
-                <span><i class="abnormal"></i>Abnormal</span>
-              </div>
-            </div>
-            <div class="panel-grid">
-              {visual.panels.map((panel) => (
-                <div class="panel">
-                  <span class="panel-label">{panel.label}</span>
-                  <div class="panel-disk">
-                    <Image src={panel.image} alt="" format="png" loading="lazy" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : visual.diagram === "ots-lock-in" ? (
-          <LockInChart alt={visual.alt} />
-        ) : visual.image ? (
-          <Image
-            class="media-image"
-            src={visual.image}
-            alt={visual.alt}
-            widths={[480, 800, 1200, 1600]}
-            sizes={sizes}
-            loading="lazy"
-          />
-        ) : visual.diagram === "rose-architecture" ? (
-          <>
-            <RoseDiagram />
-            <span class="sr-only">{visual.alt}</span>
-          </>
-        ) : null}
-      </div>
-      <figcaption>
-        {visual.caption}
-        {visual.credit && <span class="caption-credit"> {visual.credit}.</span>}
-      </figcaption>
-    </figure>
-  )}
+  {data.visual && <WorkVisual visual={data.visual} title={data.title} feature={feature} />}
 
   <div class="card-body">
     <div class="card-heading">
@@ -115,11 +42,7 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
     {data.links.length > 0 && (
       <ul class="card-links" aria-label={`${data.title} links`}>
         {data.links.map((link) => (
-          <li>
-            <a href={link.href} target="_blank" rel="noreferrer">
-              {link.label} <span aria-hidden="true">↗</span>
-            </a>
-          </li>
+          <li><Button href={link.href}>{link.label}</Button></li>
         ))}
       </ul>
     )}
@@ -139,10 +62,6 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   transition: border-color 300ms ease;
 }
 
-.card[hidden] {
-  display: none;
-}
-
 .card:hover,
 .card:focus-within {
   border-color: var(--ink-line-strong);
@@ -155,225 +74,6 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   align-items: stretch;
 }
 
-/* Media */
-.card-figure {
-  margin: 0;
-}
-
-.card-figure--rose {
-  container: rose-figure / inline-size;
-}
-
-.card-media {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: var(--ratio);
-  border-radius: 14px;
-  isolation: isolate;
-}
-
-@container rose-figure (max-width: 33rem) {
-  .card-media {
-    aspect-ratio: auto;
-  }
-}
-
-.plate-white {
-  background: #fff;
-}
-
-.plate-paper {
-  background: #fafafa;
-}
-
-.plate-ink {
-  background: var(--ink);
-}
-
-.card-media video,
-.card-media :global(.media-image) {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.plate-white video {
-  padding: clamp(0.75rem, 2.5vw, 1.75rem);
-}
-
-.plate-white :global(.media-image) {
-  padding: clamp(0.75rem, 2.5vw, 1.75rem);
-}
-
-.chart-media {
-  min-height: 20rem;
-  background: #fff;
-}
-
-.panels {
-  display: grid;
-  height: 100%;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.6rem;
-  padding: clamp(0.7rem, 1.6vw, 1.2rem);
-  color: #242a36;
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
-.panels-heading,
-.panels-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.2rem 0.75rem;
-}
-
-.panels-heading strong {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.panels-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: #465064;
-}
-
-.panels-legend i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-}
-
-.normal { background: #2f80ed; }
-.abnormal { background: #e74c3c; }
-
-.panel-grid {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
-}
-
-.panel {
-  display: grid;
-  min-height: 0;
-  grid-template-rows: auto minmax(0, 1fr);
-  place-items: center;
-  padding: 0.35rem 0.25rem;
-  border: 1px solid #e6e9f0;
-  border-radius: 7px;
-  background: #f7f8fb;
-}
-
-.panel-disk {
-  position: relative;
-  width: min(100%, 24cqi);
-  aspect-ratio: 1;
-}
-
-.panel-disk::before {
-  position: absolute;
-  inset: 1.65%;
-  border: 1px solid #bdc9db;
-  border-radius: 50%;
-  content: "";
-}
-
-.panel-disk :global(img) {
-  position: relative;
-  width: 100%;
-  height: auto;
-}
-
-.panel-label {
-  color: #465064;
-  font-size: 0.6875rem;
-  font-weight: 550;
-  text-align: center;
-}
-
-.media-toggle {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--ink) 18%, transparent);
-  color: var(--on-ink);
-  cursor: pointer;
-  transition: background-color 180ms ease;
-}
-
-.media-toggle[data-playing] {
-  background: transparent;
-}
-
-.media-toggle:focus-visible {
-  border-radius: inherit;
-  outline-color: var(--signal-on-ink);
-  outline-offset: -3px;
-}
-
-.media-toggle-icon {
-  display: grid;
-  width: 3rem;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 1px solid var(--ink-line-strong);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 76%, transparent);
-  transition: opacity 180ms ease;
-}
-
-.media-toggle-icon::before {
-  width: 0.8rem;
-  height: 0.95rem;
-  margin-inline-start: 0.125rem;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  content: "";
-}
-
-.media-toggle[data-playing] .media-toggle-icon {
-  opacity: 0;
-}
-
-.media-toggle[data-playing] .media-toggle-icon::before {
-  margin-inline-start: 0;
-  border-inline: 0.24rem solid currentColor;
-  background: none;
-  clip-path: none;
-}
-
-.media-toggle[data-playing]:focus-visible .media-toggle-icon {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .media-toggle[data-playing]:hover .media-toggle-icon {
-    opacity: 1;
-  }
-}
-
-figcaption {
-  padding: 0.55rem 0.5rem 0.15rem;
-  color: var(--on-ink-faint);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.caption-credit {
-  color: var(--on-ink-muted);
-}
-
-/* Body */
 .card-body {
   display: flex;
   flex-direction: column;
@@ -449,6 +149,10 @@ figcaption {
 }
 
 .card-links {
+  --button-fg: var(--on-ink);
+  --button-bg: var(--ink);
+  --button-line: var(--ink-line-strong);
+  --button-focus: var(--signal-on-ink);
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -456,29 +160,6 @@ figcaption {
   margin: auto 0 0;
   padding-top: 1.5rem;
   list-style: none;
-}
-
-.card-links a {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.95rem;
-  border: 1px solid var(--ink-line-strong);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
-}
-
-.card-links a:hover {
-  border-color: var(--on-ink);
-  background: var(--on-ink);
-  color: var(--ink);
-}
-
-.card-links a:focus-visible {
-  outline-color: var(--signal-on-ink);
 }
 
 @media (max-width: 1100px) {
@@ -497,10 +178,6 @@ figcaption {
     border-radius: 18px;
   }
 
-  .card-media {
-    border-radius: 12px;
-  }
-
   .card-body,
   .card--feature .card-body {
     padding: 0.75rem 0.6rem 0.75rem;
@@ -508,23 +185,6 @@ figcaption {
 
   .card:not(.card--feature) h3 {
     font-size: clamp(1.6rem, 8vw, 1.75rem);
-  }
-
-  .chart-media {
-    min-height: 0;
-    aspect-ratio: auto;
-  }
-
-  .panel-disk {
-    width: min(100%, 7.5rem);
-  }
-
-  .card-links a {
-    min-height: 2.75rem;
-  }
-
-  figcaption {
-    padding-inline: 0.35rem;
   }
 }
 </style>

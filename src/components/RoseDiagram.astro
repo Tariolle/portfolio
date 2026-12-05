@@ -1,21 +1,26 @@
 ---
 // Rose's architecture, redrawn in the site's own style from the project's CONTRIBUTING.md.
 // Deliberately no client, game or logo imagery.
+interface Props {
+  alt: string;
+}
+
+const { alt } = Astro.props;
 const nodes = [
   { title: "In-client plugins", detail: "JavaScript" },
-  { title: "WebSocket bridge", detail: "Real-time" },
+  { title: "WebSocket bridge", detail: "Real-time", highlight: true },
   { title: "Backend", detail: "Python" },
-] as const;
+];
 ---
 
-<div class="rose" aria-hidden="true">
+<div class="rose" role="img" aria-label={alt}>
   <div class="rose-flow">
     {nodes.map((node, index) => (
       <>
         {index > 0 && (
           <span class="rose-link"></span>
         )}
-        <span class:list={["rose-node", { "rose-node--bridge": index === 1 }]}>
+        <span class:list={["rose-node", { "rose-node--highlight": node.highlight }]}>
           <span class="rose-title">{node.title}</span>
           <span class="rose-detail">{node.detail}</span>
         </span>
@@ -32,7 +37,6 @@ const nodes = [
 .rose {
   container-type: inline-size;
   display: grid;
-  height: 100%;
   grid-template-rows: 1fr auto;
   padding: clamp(1.25rem, 4svw, 2rem);
   background: var(--ink);
@@ -56,7 +60,7 @@ const nodes = [
   background: color-mix(in srgb, var(--ink-raised) 92%, transparent);
 }
 
-.rose-node--bridge {
+.rose-node--highlight {
   border-color: color-mix(in srgb, var(--signal-on-ink) 55%, transparent);
 }
 

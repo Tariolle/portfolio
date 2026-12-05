@@ -25,6 +25,15 @@
   --signal-on-paper: #0066cc;
   --signal-on-ink: #2997ff;
 
+  /* Figures: the plates and plot chrome of paper-style figures, on any surface. */
+  --figure-plate: #ffffff;
+  --figure-plate-soft: #fafafa;
+  --figure-panel: #f7f8fb;
+  --figure-text: #242a36;
+  --figure-muted: #465064;
+  --figure-faint: #586173;
+  --figure-line: #e1e6ef;
+
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;

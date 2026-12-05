@@ -23,12 +23,20 @@ const work = defineCollection({
       // The project's visual on the homepage card. Images go through astro:assets; videos live in public/media.
       visual: z
         .object({
-          // One of: `image`, `panels` (a captioned grid of images), `video` (+ `image` as poster) or `diagram`.
+          // Exactly one of: `image`, `video` (with `image` as its poster), `panels` or `diagram`.
           image: image().optional(),
-          panels: z.array(z.object({ image: image(), label: z.string().min(1) })).optional(),
           video: z.string().regex(/^\/media\/[\w.-]+\.mp4$/).optional(),
+          // A titled grid of plots. Legend colors match the marks drawn in the images.
+          panels: z
+            .object({
+              title: z.string().min(1),
+              legend: z.array(z.object({ label: z.string().min(1), color: z.string().regex(/^#[\da-f]{6}$/i) })).default([]),
+              items: z.array(z.object({ image: image(), label: z.string().min(1) })).min(1),
+            })
+            .optional(),
+          // Drawn in HTML/SVG by a component; the registry in src/components/WorkVisual.astro maps names to components.
           diagram: z.enum(["rose-architecture", "ots-lock-in"]).optional(),
-          // CSS aspect-ratio of the media frame, e.g. "16 / 9".
+          // CSS aspect-ratio of the media frame, e.g. "16 / 9". Drawn visuals grow past it when their content needs more height.
           ratio: z.string().default("4 / 3"),
           // Plate behind the media: a white or off-white plate suits figures, ink suits footage and diagrams.
           plate: z.enum(["white", "paper", "ink"]).default("white"),
@@ -36,6 +44,11 @@ const work = defineCollection({
           caption: z.string().min(1),
           credit: z.string().optional(),
         })
+        .refine(
+          (visual) => [visual.image ?? visual.video, visual.panels, visual.diagram].filter(Boolean).length === 1,
+          { message: "a visual needs exactly one of `image`, `video`, `panels` or `diagram`" },
+        )
+        .refine((visual) => !visual.video || visual.image, { message: "a `video` needs an `image` poster" })
         .optional(),
     })
     .refine((item) => (item.repo === undefined) === (item.stars === undefined), {
