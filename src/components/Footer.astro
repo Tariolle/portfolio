@@ -4,7 +4,7 @@ import { mailto, profile } from "../data/profile";
 
 <footer class="contact" id="contact" aria-labelledby="contact-title" data-header-theme="signal">
   <div class="contact-main">
-    <h2 id="contact-title">Let&apos;s build something together.</h2>
+    <h2 id="contact-title">Get in touch</h2>
     <a class="contact-email" href={mailto}>
       {profile.email} <span aria-hidden="true">↗</span>
     </a>
@@ -23,17 +23,24 @@ import { mailto, profile } from "../data/profile";
 <style>
 .contact {
   display: grid;
-  gap: clamp(4rem, 9vw, 8rem);
-  padding: clamp(4.5rem, 9vw, 8rem) var(--gutter) 2rem;
+  gap: clamp(1.75rem, 4vw, 3.25rem);
+  padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter) 2rem;
   background: var(--signal);
   color: #fff;
   scroll-margin-top: calc(var(--header-compact-height) - 1px);
 }
 
+.contact-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+}
+
 .contact h2 {
-  max-width: 14ch;
   margin: 0;
-  font-size: clamp(2.6rem, 6.4vw, 6.1rem);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
   font-weight: 300;
   letter-spacing: -0.048em;
   line-height: 0.97;
@@ -42,11 +49,10 @@ import { mailto, profile } from "../data/profile";
 
 .contact-email {
   display: inline-flex;
-  margin-top: clamp(1.75rem, 3vw, 2.5rem);
   align-items: baseline;
   gap: 0.6rem;
   padding-bottom: 0.2rem;
-  font-size: clamp(1.125rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.125rem, 1.9vw, 1.5rem);
   font-weight: 400;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;

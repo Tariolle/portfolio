@@ -1,6 +1,7 @@
 ---
 import { getImage, Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
+import LockInChart from "./LockInChart.astro";
 import RoseDiagram from "./RoseDiagram.astro";
 
 interface Props {
@@ -29,7 +30,10 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
 >
   {visual && (
     <figure class="card-figure">
-      <div class:list={["card-media", `plate-${visual.plate}`]} style={`--ratio:${visual.ratio}`}>
+      <div
+        class:list={["card-media", `plate-${visual.plate}`, { "chart-media": visual.panels || visual.diagram === "ots-lock-in" }]}
+        style={`--ratio:${visual.ratio}`}
+      >
         {visual.video ? (
           <>
             <video
@@ -48,20 +52,27 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
             </button>
           </>
         ) : visual.panels ? (
-          <div class="panels">
-            {visual.panels.map((panel, panelIndex) => (
-              <div class="panel">
-                <Image
-                  src={panel.image}
-                  alt={panelIndex === 0 ? visual.alt : ""}
-                  widths={[240, 400]}
-                  sizes="(max-width: 900px) 45vw, 20vw"
-                  loading="lazy"
-                />
-                <span class="panel-label">{panel.label}</span>
+          <div class="panels" role="img" aria-label={visual.alt}>
+            <div class="panels-heading">
+              <strong>EEG latent space</strong>
+              <div class="panels-legend">
+                <span><i class="normal"></i>Normal</span>
+                <span><i class="abnormal"></i>Abnormal</span>
               </div>
-            ))}
+            </div>
+            <div class="panel-grid">
+              {visual.panels.map((panel) => (
+                <div class="panel">
+                  <span class="panel-label">{panel.label}</span>
+                  <div class="panel-disk">
+                    <Image src={panel.image} alt="" format="png" loading="lazy" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+        ) : visual.diagram === "ots-lock-in" ? (
+          <LockInChart alt={visual.alt} />
         ) : visual.image ? (
           <Image
             class="media-image"
@@ -86,15 +97,14 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   )}
 
   <div class="card-body">
-    <div class="card-meta">
+    <div class="card-heading">
+      <h3 id={titleId}>
+        {primaryLink ? (
+          <a href={primaryLink.href} target="_blank" rel="noreferrer">{data.title}</a>
+        ) : data.title}
+      </h3>
       <span class="card-year">{data.year}</span>
     </div>
-
-    <h3 id={titleId}>
-      {primaryLink ? (
-        <a href={primaryLink.href} target="_blank" rel="noreferrer">{data.title}</a>
-      ) : data.title}
-    </h3>
     <p class="card-context">
       {data.context}
       {data.stars !== undefined && (
@@ -186,44 +196,96 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   padding: clamp(0.75rem, 2.5vw, 1.75rem);
 }
 
+.chart-media {
+  min-height: 20rem;
+  background: #fff;
+}
 
 .panels {
   display: grid;
   height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: clamp(0.7rem, 1.6vw, 1.2rem);
+  color: #242a36;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.panels-heading,
+.panels-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+}
+
+.panels-heading strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.panels-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #465064;
+}
+
+.panels-legend i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+}
+
+.normal { background: #2f80ed; }
+.abnormal { background: #e74c3c; }
+
+.panel-grid {
+  container-type: inline-size;
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.5rem, 1.5vw, 1rem);
-  padding: clamp(0.75rem, 2vw, 1.25rem);
+  gap: 0.45rem;
 }
 
 .panel {
-  position: relative;
   display: grid;
   min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
   place-items: center;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid #e6e9f0;
+  border-radius: 7px;
+  background: #f7f8fb;
 }
 
-.panel :global(img) {
+.panel-disk {
+  position: relative;
+  width: min(100%, 24cqi);
+  aspect-ratio: 1;
+}
+
+.panel-disk::before {
   position: absolute;
-  inset: 0;
+  inset: 1.65%;
+  border: 1px solid #bdc9db;
+  border-radius: 50%;
+  content: "";
+}
+
+.panel-disk :global(img) {
+  position: relative;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  height: auto;
 }
 
 .panel-label {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  padding: 0.2rem 0.45rem;
-  border-radius: 4px;
-  background: rgb(250 250 250 / 92%);
-  color: #26272b;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  color: #465064;
+  font-size: 0.6875rem;
+  font-weight: 550;
+  text-align: center;
 }
 
 .media-toggle {
@@ -271,7 +333,7 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
 }
 
 figcaption {
-  padding: 0.85rem 0.5rem 0.25rem;
+  padding: 0.55rem 0.5rem 0.15rem;
   color: var(--on-ink-faint);
   font-size: 0.75rem;
   line-height: 1.5;
@@ -285,34 +347,30 @@ figcaption {
 .card-body {
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 1rem 1rem;
+  padding: 0.8rem 1rem 1rem;
 }
 
 .card--feature .card-body {
   padding: 1.25rem 1.25rem 1rem 2rem;
 }
 
-.card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--ink-line);
+.card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.card-year {
   color: var(--on-ink-faint);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.card-year {
-  margin-left: auto;
 }
 
 .card h3 {
-  margin: 1.25rem 0 0.5rem;
+  margin: 0 0 0.5rem;
   font-size: clamp(1.75rem, 2.6vw, 2.35rem);
   font-weight: 350;
   letter-spacing: -0.035em;
@@ -400,7 +458,7 @@ figcaption {
   }
 
   .card--feature .card-body {
-    padding: 1.5rem 1rem 1rem;
+    padding: 0.8rem 1rem 1rem;
   }
 }
 
@@ -416,7 +474,16 @@ figcaption {
 
   .card-body,
   .card--feature .card-body {
-    padding: 1.25rem 0.6rem 0.75rem;
+    padding: 0.75rem 0.6rem 0.75rem;
+  }
+
+  .chart-media {
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .panel-disk {
+    width: min(100%, 7.5rem);
   }
 
   .card-links a {
