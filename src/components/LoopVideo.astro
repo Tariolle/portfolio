@@ -1,7 +1,7 @@
 ---
 // A muted loop that plays while it is on screen. The whole frame is the play/pause control:
-// a paused loop dims under a glass play badge, which bursts away when playback resumes.
-// A small pause chip in the corner tells mouse and keyboard users the frame is clickable.
+// a paused loop dims under a large play icon, which bursts away when playback resumes.
+// A pause icon in the corner tells mouse and keyboard users the frame is clickable.
 interface Props {
   src: string;
   poster?: string | undefined;
@@ -19,10 +19,10 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
   <video src={src} poster={poster} muted loop playsinline preload={preload} aria-label={label}></video>
   <button class="loop-control" type="button" aria-label={`Play ${title} video`} data-title={title}>
     <span class="loop-badge" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6Z" /></svg>
+      <svg viewBox="5.4 4 16 16"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6Z" /></svg>
     </span>
     <span class="loop-chip" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
+      <svg viewBox="4 4 16 16"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
     </span>
   </button>
 </div>
@@ -80,8 +80,7 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
 
 <style>
 .loop {
-  --glass: color-mix(in srgb, var(--ink) 42%, transparent);
-  --glass-edge: color-mix(in srgb, var(--on-ink) 22%, transparent);
+  container-type: inline-size;
   position: relative;
   width: 100%;
   height: 100%;
@@ -102,7 +101,7 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
   padding: 0;
   border: 0;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
   color: var(--on-ink);
   cursor: pointer;
 }
@@ -116,26 +115,26 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
   outline-offset: -3px;
 }
 
+/* Bare icons, lifted off bright footage by a soft shadow. */
 .loop-badge,
 .loop-chip {
   display: grid;
   place-items: center;
-  border: 1px solid var(--glass-edge);
-  border-radius: 50%;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  filter:
+    drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 45%, transparent))
+    drop-shadow(0 2px 8px color-mix(in srgb, var(--ink) 45%, transparent));
+}
+
+.loop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
 }
 
 .loop-badge {
-  width: 3.5rem;
+  width: clamp(3rem, 9cqi, 4.5rem);
   aspect-ratio: 1;
-}
-
-.loop-badge svg {
-  width: 1.35rem;
-  fill: currentColor;
-  translate: 0.08rem 0;
 }
 
 .loop[data-playing] .loop-badge {
@@ -146,17 +145,12 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
 /* The pause hint sits out of the way: bottom right, only while hovering or focused. */
 .loop-chip {
   position: absolute;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  width: 2rem;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  width: 1.5rem;
   aspect-ratio: 1;
   opacity: 0;
   transition: opacity 180ms ease;
-}
-
-.loop-chip svg {
-  width: 0.85rem;
-  fill: currentColor;
 }
 
 .loop[data-playing] .loop-control:focus-visible .loop-chip {
@@ -169,7 +163,7 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
   }
 }
 
-/* After the first click: pausing pops the badge in, resuming bursts it outward. */
+/* After the first click: pausing pops the icon in, resuming bursts it outward. */
 .loop[data-interactive] .loop-control {
   transition: background-color 220ms ease;
 }
