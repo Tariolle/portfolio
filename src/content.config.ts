@@ -27,7 +27,7 @@ const work = defineCollection({
           image: image().optional(),
           panels: z.array(z.object({ image: image(), label: z.string().min(1) })).optional(),
           video: z.string().regex(/^\/media\/[\w.-]+\.mp4$/).optional(),
-          diagram: z.enum(["rose-architecture", "ots-lock-in"]).optional(),
+          diagram: z.literal("ots-lock-in").optional(),
           // CSS aspect-ratio of the media frame, e.g. "16 / 9".
           ratio: z.string().default("4 / 3"),
           // Plate behind the media: a white or off-white plate suits figures, ink suits footage and diagrams.

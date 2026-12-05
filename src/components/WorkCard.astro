@@ -2,7 +2,6 @@
 import { getImage, Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
 import LockInChart from "./LockInChart.astro";
-import RoseDiagram from "./RoseDiagram.astro";
 
 interface Props {
   item: CollectionEntry<"work">;
@@ -24,7 +23,7 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
 ---
 
 <article
-  class:list={["card", { "card--feature": feature }]}
+  class:list={["card", { "card--feature": feature, "card--text": !visual }]}
   aria-labelledby={titleId}
   data-work-item
 >
@@ -81,11 +80,6 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
             sizes={sizes}
             loading="lazy"
           />
-        ) : visual.diagram === "rose-architecture" ? (
-          <>
-            <RoseDiagram />
-            <span class="sr-only">{visual.alt}</span>
-          </>
         ) : null}
       </div>
       <figcaption>
@@ -153,6 +147,11 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   grid-template-rows: auto;
   align-items: stretch;
+}
+
+.card--text {
+  grid-column: 1 / -1;
+  grid-template: auto / 1fr;
 }
 
 /* Media */
@@ -471,6 +470,15 @@ figcaption {
   outline-color: var(--signal-on-ink);
 }
 
+@media (min-width: 901px) {
+  /* The first card spans both columns, so even cards start a row. */
+  .card:nth-child(even):has(+ .card--text:last-child) {
+    grid-column: 1 / -1;
+    grid-template: auto / repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+}
+
 @media (max-width: 1100px) {
   .card--feature {
     grid-template-columns: 1fr;
@@ -515,10 +523,6 @@ figcaption {
 
   figcaption {
     padding-inline: 0.35rem;
-  }
-
-  .card-media:has(:global(.rose)) {
-    aspect-ratio: auto;
   }
 }
 </style>
