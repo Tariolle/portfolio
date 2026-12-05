@@ -15,7 +15,7 @@ export const profile = {
   ],
   // Approved wording. Only `link.label` is linked, to `link.href`.
   upcoming: {
-    text: "Incoming Research Intern — Forgis, Zurich (Apr–Sep 2027)",
+    text: "Incoming Research Intern at Forgis, Zurich (Apr–Sep 2027)",
     link: { label: "Forgis", href: "https://www.forgis.com/" },
   },
   // Credibility strip under the hero. Every figure comes from src/content (work items and about.md).
