@@ -1,21 +1,49 @@
 /* Design tokens, reset and site-wide rules only. Component styles live in each component's <style> block. */
 
 :root {
+  /* Paper: the light surfaces (hero, about, 404). */
   --bg: #ffffff;
-  --bg-raised: #fafafa;
-  --text: #18181b;
-  --text-muted: #52525b;
-  --text-faint: #71717a;
-  --signal: #ff4b2b;
-  --line: #e4e4e7;
-  --line-strong: #a1a1aa;
-  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Iowan Old Style", "Iowan Old Style BT", "ITC Iowan Old Style", "Newsreader Variable", Newsreader, Palatino, Georgia, ui-serif, serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --page-x: 2rem;
-  --site-width: 74rem;
-  --header-height: 5rem;
-  --header-compact-height: 4.25rem;
+  --bg-raised: #f5f5f7;
+  --text: #1d1d1f;
+  --text-muted: #515154;
+  --text-faint: #6e6e73;
+  --line: color-mix(in srgb, var(--text) 11%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 24%, transparent);
+
+  /* Ink: the dark band that carries the work. */
+  --ink: #000000;
+  --ink-raised: #1d1d1f;
+  --on-ink: #f5f5f7;
+  --on-ink-muted: #a1a1a6;
+  --on-ink-faint: #86868b;
+  --ink-line: color-mix(in srgb, var(--on-ink) 9%, transparent);
+  --ink-line-strong: color-mix(in srgb, var(--on-ink) 20%, transparent);
+
+  /* Apple.com blues for filled actions, light links, and dark links. */
+  --signal: #0071e3;
+  --on-signal: #ffffff;
+  --signal-on-paper: #0066cc;
+  --signal-on-ink: #2997ff;
+
+  /* Figures: the plates and plot chrome of paper-style figures, on any surface. */
+  --figure-plate: #ffffff;
+  --figure-plate-soft: #fafafa;
+  --figure-panel: #f7f8fb;
+  --figure-text: #242a36;
+  --figure-muted: #465064;
+  --figure-faint: #586173;
+  --figure-line: #e1e6ef;
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --page-x: 2.5rem;
+  --site-width: 86rem;
+  /* Horizontal padding that centers content in --site-width on any section, without a wrapper. */
+  --gutter: max(var(--page-x), (100% - var(--site-width)) / 2);
+  --header-height: 3.75rem;
   color-scheme: light;
 }
 
@@ -40,7 +68,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 1rem;
-  letter-spacing: 0.012em;
+  font-weight: 400;
   line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -48,20 +76,12 @@ body {
 
 ::selection {
   background: var(--signal);
-  color: var(--bg);
-}
-
-main {
-  width: min(100%, var(--site-width));
-  margin: 0 auto;
-  overflow: visible;
-  border-right: 1px solid rgb(0 0 0 / 8%);
-  border-left: 1px solid rgb(0 0 0 / 8%);
+  color: var(--on-signal);
 }
 
 img,
 svg,
-canvas {
+video {
   display: block;
   max-width: 100%;
 }
@@ -85,13 +105,16 @@ a {
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--signal);
-  outline-offset: 5px;
+  outline-offset: 4px;
+  border-radius: 2px;
 }
 
 p,
 h1,
 h2,
-h3 {
+h3,
+ul,
+figure {
   margin-block-start: 0;
 }
 
@@ -124,7 +147,8 @@ h3 {
 
 @media (max-width: 900px) {
   :root {
-    --header-height: 4.25rem;
+    --page-x: 1.5rem;
+    --header-height: 3.5rem;
   }
 }
 
@@ -132,20 +156,17 @@ h3 {
   :root {
     --page-x: 1.25rem;
   }
-
-  main {
-    border-right: 0;
-    border-left: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
-    *::before,
-    *::after {
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

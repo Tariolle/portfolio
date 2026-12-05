@@ -1,0 +1,190 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+import Button from "./Button.astro";
+import WorkVisual from "./WorkVisual.astro";
+
+interface Props {
+  item: CollectionEntry<"work">;
+  feature?: boolean;
+}
+
+const { item, feature = false } = Astro.props;
+const { data } = item;
+const { Content } = await render(item);
+const primaryLink = data.links[0];
+const titleId = `work-${item.id}-title`;
+---
+
+<article
+  class:list={["card", { "card--feature": feature }]}
+  aria-labelledby={titleId}
+  data-work-item
+>
+  {data.visual && <WorkVisual visual={data.visual} title={data.title} feature={feature} />}
+
+  <div class="card-body">
+    <div class="card-heading">
+      <h3 id={titleId}>
+        {primaryLink ? (
+          <a href={primaryLink.href} target="_blank" rel="noreferrer">{data.title}</a>
+        ) : data.title}
+      </h3>
+      <span class="card-year">{data.year}</span>
+    </div>
+    <p class="card-context">
+      {data.context}
+      {data.stars !== undefined && (
+        <span class="card-stars"> · {data.stars.toLocaleString("en-US")} stars</span>
+      )}
+    </p>
+    <div class="card-description"><Content /></div>
+
+    {data.links.length > 0 && (
+      <ul class="card-links" aria-label={`${data.title} links`}>
+        {data.links.map((link) => (
+          <li><Button href={link.href}>{link.label}</Button></li>
+        ))}
+      </ul>
+    )}
+  </div>
+</article>
+
+<style>
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--ink-line);
+  border-radius: 22px;
+  background: var(--ink-raised);
+  color: var(--on-ink);
+  transition: border-color 300ms ease;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--ink-line-strong);
+}
+
+.card--feature {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: stretch;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0.8rem 1rem 1rem;
+}
+
+.card--feature .card-body {
+  padding: 1.25rem 1.25rem 1rem 2rem;
+}
+
+.card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.card-year {
+  color: var(--on-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.card h3 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+  font-weight: 350;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.card--feature h3 {
+  font-size: clamp(2.25rem, 4vw, 3.6rem);
+  font-weight: 300;
+}
+
+.card h3 a {
+  transition: color 150ms ease;
+}
+
+.card h3 a:hover,
+.card h3 a:focus-visible {
+  color: var(--signal-on-ink);
+}
+
+.card h3 a:focus-visible {
+  outline-color: var(--signal-on-ink);
+}
+
+.card-context {
+  margin: 0 0 1.1rem;
+  color: var(--signal-on-ink);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
+
+.card-stars {
+  color: var(--on-ink-faint);
+}
+
+.card-description {
+  max-width: 40rem;
+  color: var(--on-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.card-description :global(p) {
+  margin: 0;
+}
+
+.card-links {
+  --button-fg: var(--on-ink);
+  --button-bg: var(--ink);
+  --button-line: var(--ink-line-strong);
+  --button-focus: var(--signal-on-ink);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: auto 0 0;
+  padding-top: 1.5rem;
+  list-style: none;
+}
+
+@media (max-width: 1100px) {
+  .card--feature {
+    grid-template-columns: 1fr;
+  }
+
+  .card--feature .card-body {
+    padding: 0.8rem 1rem 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 0.5rem;
+    border-radius: 18px;
+  }
+
+  .card-body,
+  .card--feature .card-body {
+    padding: 0.75rem 0.6rem 0.75rem;
+  }
+
+  .card:not(.card--feature) h3 {
+    font-size: clamp(1.6rem, 8vw, 1.75rem);
+  }
+}
+</style>

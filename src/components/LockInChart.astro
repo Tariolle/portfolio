@@ -1,0 +1,166 @@
+---
+import traces from "../data/ots-lock-in.json";
+
+interface Props {
+  alt: string;
+}
+
+const { alt } = Astro.props;
+
+// Vector traces from the SimBA panel of the CAp 2026 poster's fig_lockin.pdf.
+// The poster's OTS other-class and locked-target traces coincide in this run.
+const series = [
+  { style: "untargeted-true", label: "Untargeted · true class", points: traces.untargetedTrue },
+  { style: "untargeted-other", label: "Untargeted · top other class", points: traces.untargetedOther },
+  { style: "ots-true", label: "OTS · true class", points: traces.otsTrue },
+  { style: "ots-locked", label: "OTS · locked target", points: traces.otsLocked },
+] as const;
+const confidenceTicks = ["1.0", "0.8", "0.6", "0.4", "0.2", "0.0"];
+const iterationTicks = ["0", "2k", "4k", "6k", "8k", "10k"];
+---
+
+<div class="confidence-chart" role="img" aria-label={alt}>
+  <div class="chart-header">
+    <strong>Class confidence</strong>
+    <span>SimBA on ResNet-50</span>
+  </div>
+  <div class="chart-axes">
+    <div class="confidence-ticks">
+      {confidenceTicks.map((tick) => <span>{tick}</span>)}
+    </div>
+    <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+      {confidenceTicks.map((_, index) => <line class="gridline" x1="0" x2="1000" y1={index * 60} y2={index * 60} />)}
+      {iterationTicks.map((_, index) => <line class="gridline" x1={index * 200} x2={index * 200} y1="0" y2="300" />)}
+      <line class="event lock" x1="0.7" x2="0.7" y1="0" y2="300" />
+      <line class="event success" x1="155.7" x2="155.7" y1="0" y2="300" />
+      {series.map((trace) => <polyline class:list={["trace", trace.style]} points={trace.points} />)}
+    </svg>
+    <div class="iteration-ticks">
+      {iterationTicks.map((tick) => <span>{tick}</span>)}
+    </div>
+    <span class="iteration-title">Iterations</span>
+  </div>
+  <div class="chart-legend">
+    {series.map((trace) => <span class={trace.style}>{trace.label}</span>)}
+  </div>
+</div>
+
+<style>
+.confidence-chart {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: clamp(0.7rem, 1.6vw, 1.2rem);
+  color: var(--figure-text);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+  color: var(--figure-faint);
+}
+
+.chart-header strong {
+  color: var(--figure-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.chart-axes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(7rem, 1fr) auto auto;
+  gap: 0.2rem 0.5rem;
+  margin: 0.35rem 0.2rem 0;
+  color: var(--figure-faint);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.confidence-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-block: -0.65em;
+  text-align: right;
+}
+
+.chart-axes svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.iteration-ticks,
+.iteration-title {
+  grid-column: 2;
+}
+
+.iteration-ticks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 0;
+}
+
+.iteration-ticks span {
+  width: max-content;
+  transform: translateX(-50%);
+}
+
+.iteration-title {
+  text-align: center;
+}
+
+.gridline,
+.event,
+.trace {
+  vector-effect: non-scaling-stroke;
+}
+
+.gridline { stroke: var(--figure-line); }
+.event { stroke-dasharray: 3 3; }
+.lock { stroke: #067a65; }
+.success { stroke: #355ad4; }
+
+.trace {
+  fill: none;
+  stroke: var(--series-color);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.untargeted-true { --series-color: #8296bf; }
+.untargeted-other { --series-color: #ad4b57; }
+.ots-true { --series-color: #355ad4; }
+.ots-locked { --series-color: #067a65; }
+polyline.untargeted-other { stroke-dasharray: 3 3; }
+
+.chart-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.5rem;
+  color: var(--figure-muted);
+  font-size: 0.6875rem;
+}
+
+.chart-legend span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.chart-legend span::before {
+  width: 0.8rem;
+  flex: none;
+  border-top: 2px solid var(--series-color);
+  content: "";
+  translate: 0 -0.2em;
+}
+
+.chart-legend .untargeted-other::before { border-top-style: dashed; }
+</style>

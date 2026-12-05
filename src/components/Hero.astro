@@ -1,179 +1,179 @@
 ---
-import LatentField from "./LatentField.astro";
+import Button from "./Button.astro";
 import { mailto, profile } from "../data/profile";
+import { joinList, listSeparator } from "../lib/list";
+
+const [upcomingBefore = "", upcomingAfter = ""] = profile.upcoming.text.split(profile.upcoming.link.label);
+const { education } = profile;
+const topicList = joinList(profile.topics.map((topic) => topic.toLowerCase()));
 ---
 
 <section class="hero" aria-labelledby="hero-title">
-  <LatentField />
-  <div class="hero-copy">
-    <div class="hero-title-mask">
-      <h1 class="hero-title" id="hero-title">{profile.name}</h1>
+  <div class="hero-grid">
+    <h1 class="hero-title" id="hero-title">
+        <span class="sr-only">{profile.name}: </span>{profile.statement}
+    </h1>
+
+    <div class="hero-side">
+      <p class="hero-intro">
+        {education.map((entry, index) => (
+          <>
+            {listSeparator(index, education.length)}{entry.degree} at {"article" in entry && `${entry.article} `}<a href={entry.href} target="_blank" rel="noreferrer">{entry.school}</a>
+          </>
+        ))}. I work on {topicList}.
+      </p>
+
+      <p class="hero-next">
+        {upcomingBefore}<a href={profile.upcoming.link.href} target="_blank" rel="noreferrer">{profile.upcoming.link.label}</a>{upcomingAfter}
+      </p>
+
+      <nav class="hero-links" aria-label="Contact and profiles">
+        <Button href={mailto} variant="solid">Email</Button>
+        {[...profile.profiles, profile.cv].map((link) => <Button href={link.href}>{link.label}</Button>)}
+      </nav>
     </div>
-    <p class="hero-statement">
-      {profile.statement}
-    </p>
-    <p class="hero-topics">
-      {profile.topics.join(" · ")}
-    </p>
-    <nav class="hero-links" aria-label="Contact and profiles">
-      <a href={mailto}>Email</a>
-      {profile.profiles.map((link) => (
-        <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
-      ))}
-    </nav>
   </div>
-  <a class="hero-explore" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
+
+  <ul class="hero-highlights" aria-label="Highlights">
+      {profile.highlights.map((item) => (
+        <li class="highlight">
+          <span class="highlight-value">{item.value}</span>
+          <span class="highlight-text">
+            <span class="highlight-label">{item.label}</span>
+            <span class="highlight-detail">{item.detail}</span>
+          </span>
+        </li>
+      ))}
+  </ul>
 </section>
 
 <style>
 .hero {
-  --hero-height: max(40rem, 100dvh);
-
-  position: relative;
-  min-height: var(--hero-height);
-  padding: calc(var(--header-height) + 2rem) var(--page-x) 3rem;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  isolation: isolate;
+  padding: calc(var(--header-height) + clamp(2.5rem, 6vw, 5.5rem)) var(--gutter) clamp(3.5rem, 7vw, 6rem);
 }
 
-.hero-copy {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  min-height: calc(var(--hero-height) - var(--header-height) - 5rem);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  pointer-events: none;
-}
-
-.hero-title-mask {
-  --hero-title-overshoot: clamp(0.75rem, 1.2vw, 1.25rem);
-
-  overflow: hidden;
-  width: 100%;
-  padding-block: var(--hero-title-overshoot);
-  margin-block: calc(-1 * var(--hero-title-overshoot));
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(2rem, 5vw, 5rem);
 }
 
 .hero-title {
+  max-width: 14.5ch;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(5.2rem, 11.7vw, 11rem);
-  font-weight: 400;
-  letter-spacing: -0.045em;
-  line-height: 0.88;
+  font-size: clamp(2.6rem, 6.2vw, 6rem);
+  font-weight: 300;
+  letter-spacing: -0.048em;
+  line-height: 0.97;
   text-wrap: balance;
 }
 
-.hero-statement {
-  max-width: 54rem;
-  margin: clamp(1.75rem, 4vh, 3rem) auto 0;
-  color: var(--text);
-  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
-  letter-spacing: 0.008em;
-  line-height: 1.45;
-  text-wrap: balance;
-}
-
-.hero-topics {
-  margin: 0.75rem auto 0;
+.hero-intro {
+  max-width: 36rem;
+  margin: 0;
   color: var(--text-muted);
-  font-size: clamp(0.8rem, 1vw, 0.95rem);
-  letter-spacing: 0.025em;
+  font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.hero-intro a,
+.hero-next a {
+  color: var(--text);
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat;
+  transition: color 200ms ease, background-image 200ms ease;
+}
+
+.hero-intro a:hover,
+.hero-next a:hover {
+  color: var(--signal-on-paper);
+  background-image: linear-gradient(currentColor, currentColor);
+}
+
+.hero-next {
+  margin: 1.25rem 0 0;
+  color: var(--text);
+  font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .hero-links {
   display: flex;
-  margin-top: 1.6rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  pointer-events: auto;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
 }
 
-.hero-links a {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0.35rem clamp(0.85rem, 2vw, 1.75rem);
-  border-right: 1px solid var(--signal);
-  color: var(--text-muted);
-  font-size: 0.86rem;
-  letter-spacing: 0.025em;
-  transition: color 220ms ease, transform 220ms ease;
+/* Highlights: a static row of real figures. */
+.hero-highlights {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 clamp(1rem, 2.5vw, 2.5rem);
+  padding: 0;
+  margin: clamp(3.5rem, 7vw, 6rem) 0 0;
+  list-style: none;
 }
 
-.hero-links a:last-child {
-  border-right: 0;
+.highlight {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  padding: 1.15rem 0 0.25rem;
+  border-top: 1px solid var(--line-strong);
 }
 
-.hero-links a:hover {
-  color: var(--text);
-  transform: translateY(-2px);
-}
-
-.hero-explore {
-  position: absolute;
-  z-index: 2;
-  bottom: 1rem;
-  left: 50%;
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  transform: translateX(-50%);
+.highlight-value {
+  font-size: clamp(2.1rem, 3vw, 2.75rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.hero-explore span {
-  color: var(--signal);
-  transition: transform 220ms ease;
+.highlight-text {
+  display: grid;
+  gap: 0.15rem;
 }
 
-.hero-explore:hover span {
-  transform: translateY(3px);
+.highlight-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.highlight-detail {
+  color: var(--text-faint);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 1100px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.75rem;
+  }
 }
 
 @media (max-width: 640px) {
-  .hero {
-    --hero-height: max(36rem, 100dvh);
-
-    padding-bottom: 4rem;
-  }
-
-  .hero-copy {
-    min-height: calc(var(--hero-height) - var(--header-height) - 6rem);
-  }
-
   .hero-title {
-    font-size: clamp(4.2rem, 21.5vw, 7rem);
-    line-height: 0.82;
+    font-size: clamp(2.5rem, 11.6vw, 3.4rem);
+    letter-spacing: -0.042em;
+    line-height: 1.02;
   }
 
-  .hero-statement {
-    max-width: 22rem;
-    font-size: 1rem;
-  }
-
-  .hero-topics {
-    max-width: 18rem;
-    font-size: 0.8rem;
-  }
-
-  .hero-links {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 0.25rem 0;
-  }
-
-  .hero-links a:nth-child(2) {
-    border-right: 0;
+  .highlight-value {
+    font-size: 2.1rem;
   }
 }
 </style>

@@ -1,6 +1,5 @@
 ---
-import "@fontsource-variable/inter";
-import "@fontsource-variable/newsreader";
+import { Font } from "astro:assets";
 import Analytics from "@vercel/analytics/astro";
 import Nav from "../components/Nav.astro";
 import { profile } from "../data/profile";
@@ -42,8 +41,10 @@ const socialImage = new URL(image, Astro.site);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon-robot-transparent.png" type="image/png" sizes="512x512" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
+    <Font cssVariable="--font-geist" preload />
+    <Font cssVariable="--font-geist-mono" preload />
   </head>
   <body data-page={page}>
     <a class="skip-link" href="#main-content">Skip to content</a>

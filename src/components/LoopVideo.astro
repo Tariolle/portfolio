@@ -1,0 +1,195 @@
+---
+// A muted loop that plays while it is on screen. The whole frame is the play/pause control:
+// a paused loop dims under a large play icon, which bursts away when playback resumes.
+// Hovering or focusing a playing loop fades a pause icon into the same spot.
+interface Props {
+  src: string;
+  poster?: string | undefined;
+  /** Describes the footage for screen readers. */
+  label: string;
+  /** Names the loop in the control's accessible name ("Pause DashVMC video"). */
+  title: string;
+  preload?: "metadata" | "none";
+}
+
+const { src, poster, label, title, preload = "none" } = Astro.props;
+---
+
+<div class="loop" data-loop-video>
+  <video src={src} poster={poster} muted loop playsinline preload={preload} aria-label={label}></video>
+  <button class="loop-control" type="button" aria-label={`Play ${title} video`} data-title={title}>
+    <span class="loop-badge" aria-hidden="true">
+      <svg viewBox="5.4 4 16 16"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6Z" /></svg>
+    </span>
+    <span class="loop-pause" aria-hidden="true">
+      <svg viewBox="4 4 16 16"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
+    </span>
+  </button>
+</div>
+
+<script>
+  // Loops play while at least a third of them is visible and pause off-screen.
+  // Under prefers-reduced-motion they stay on their poster until the visitor starts playback.
+  // A visitor's explicit pause is respected until they resume playback.
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.querySelectorAll<HTMLElement>("[data-loop-video]").forEach((root) => {
+    const video = root.querySelector("video");
+    const control = root.querySelector<HTMLButtonElement>(".loop-control");
+    if (!video || !control) return;
+
+    const title = control.dataset.title;
+    let userPaused = reducedMotion;
+    let inView = false;
+
+    const sync = () => {
+      const playing = !video.paused;
+      root.toggleAttribute("data-playing", playing);
+      control.setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${title} video`);
+    };
+    const play = () => void video.play().catch(sync);
+
+    video.addEventListener("play", sync);
+    video.addEventListener("pause", sync);
+
+    control.addEventListener("click", () => {
+      // State changes animate only once the visitor has used the control, not on autoplay.
+      root.setAttribute("data-interactive", "");
+      userPaused = !video.paused;
+      if (userPaused) video.pause();
+      else play();
+    });
+
+    new IntersectionObserver(
+      ([entry]) => {
+        inView = entry?.isIntersecting ?? false;
+        if (inView && !userPaused) play();
+        if (!inView) video.pause();
+      },
+      { threshold: 0.35 },
+    ).observe(video);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) video.pause();
+      else if (inView && !userPaused) play();
+    });
+
+    sync();
+  });
+</script>
+
+<style>
+.loop {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.loop video {
+  width: 100%;
+  height: 100%;
+  padding: var(--media-inset, 0);
+  object-fit: contain;
+}
+
+.loop-control {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  color: var(--on-ink);
+  cursor: pointer;
+}
+
+.loop[data-playing] .loop-control {
+  background: transparent;
+}
+
+.loop-control:focus-visible {
+  outline-color: var(--signal-on-ink);
+  outline-offset: -3px;
+}
+
+/* Bare icons stacked in the center, lifted off bright footage by a soft shadow. */
+.loop-badge,
+.loop-pause {
+  grid-area: 1 / 1;
+  width: clamp(3rem, 9cqi, 4.5rem);
+  aspect-ratio: 1;
+  filter:
+    drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 45%, transparent))
+    drop-shadow(0 2px 8px color-mix(in srgb, var(--ink) 45%, transparent));
+}
+
+.loop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.loop[data-playing] .loop-badge {
+  opacity: 0;
+  scale: 1.35;
+}
+
+/* While playing, the pause icon shows only on hover or keyboard focus. */
+.loop-pause {
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity 200ms ease,
+    scale 260ms var(--ease-out);
+}
+
+.loop[data-playing] .loop-control:focus-visible {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.loop[data-playing] .loop-control:focus-visible .loop-pause {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (hover: hover) {
+  .loop[data-playing] .loop-control:hover {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  .loop[data-playing] .loop-control:hover .loop-pause {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.loop-control {
+  transition: background-color 220ms ease;
+}
+
+/* After the first click: pausing pops the icon in, resuming bursts it outward. */
+.loop[data-interactive] .loop-badge {
+  transition:
+    opacity 200ms ease,
+    scale 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.loop[data-interactive][data-playing] .loop-badge {
+  transition:
+    opacity 320ms ease,
+    scale 320ms var(--ease-out);
+}
+
+/* Pausing swaps the icons at once; after resuming, the pause icon waits for the burst. */
+.loop:not([data-playing]) .loop-pause {
+  transition-duration: 0ms;
+}
+
+.loop[data-interactive][data-playing] .loop-pause {
+  transition-delay: 320ms;
+}
+</style>

@@ -1,381 +1,72 @@
 ---
-import RobotMark from "./RobotMark.astro";
-import WorkRow from "./WorkRow.astro";
 import { getCollection } from "astro:content";
-import { mailto } from "../data/profile";
+import WorkCard from "./WorkCard.astro";
 
 const workItems = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
-
-const filters = [
-  { value: "all", label: "All work" },
-  { value: "research", label: "Research" },
-  { value: "publications", label: "Publications" },
-  { value: "projects", label: "Projects" },
-] as const;
 ---
 
-<section class="work-index" id="work" aria-labelledby="work-title" data-work-index>
-  <header class="work-index-intro">
-    <span class="work-hero-mark"><RobotMark /></span>
-    <h2 id="work-title">Selected <em>Work.</em></h2>
-    <div class="work-intro-copy">
-      <p>Research is where I turn difficult questions into working systems.</p>
-      <p>Explore publications, independent research, and engineering projects.</p>
-    </div>
-    <div class="work-intro-actions">
-      <a class="work-button work-button--primary" href="/cv.pdf">View my CV</a>
-      <a class="work-button" href={mailto}>
-        Get in touch <span aria-hidden="true">↗</span>
-      </a>
-    </div>
+<section class="work" id="work" aria-labelledby="work-title" data-header-theme="ink">
+  <header class="work-head">
+    <h2 id="work-title">Selected work</h2>
+    <p class="work-intro">Research is where I turn difficult questions into working systems.</p>
   </header>
 
-  <div class="work-toolbar">
-    <div class="work-filters" role="group" aria-label="Filter work by type">
-      {filters.map((filter) => (
-        <button
-          class:list={["work-filter", { "is-active": filter.value === "all" }]}
-          type="button"
-          data-work-filter={filter.value}
-          aria-pressed={filter.value === "all" ? "true" : "false"}
-        >
-          {filter.label}
-        </button>
-      ))}
-    </div>
-
-    <div class="work-toolbar-meta">
-      <p class="sr-only" aria-live="polite" data-work-count>
-        {workItems.length} results
-      </p>
-      <label class="work-search">
-        <span class="sr-only">Search work</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5"></circle>
-          <path d="m16 16 4 4"></path>
-        </svg>
-        <input type="search" placeholder="Search work" autocomplete="off" data-work-search />
-      </label>
-    </div>
-  </div>
-
-  <div class="work-index-list" data-work-list>
-    {workItems.map((item) => <WorkRow item={item} />)}
-  </div>
-
-  <div class="work-empty" hidden data-work-empty>
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M7 3.75h7l3 3V20.25H7z"></path>
-      <path d="M14 3.75v3h3M9.5 11h5M9.5 14h5"></path>
-    </svg>
-    <h2>No matching work.</h2>
-    <p>Try another filter or search term.</p>
+  <div class="work-grid">
+    {workItems.map((item, index) => <WorkCard item={item} feature={index === 0} />)}
   </div>
 </section>
 
-<script>
-  import "../scripts/work";
-</script>
-
 <style>
-.work-index {
-  scroll-margin-top: var(--header-compact-height);
+.work {
+  position: relative;
+  padding: clamp(4rem, 8vw, 7rem) var(--gutter) clamp(4rem, 8vw, 7rem);
+  border-radius: clamp(20px, 3vw, 36px) clamp(20px, 3vw, 36px) 0 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  scroll-margin-top: calc(var(--header-height) - 1px);
 }
 
-.work-index {
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  margin: 0 auto;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
+.work-head {
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--ink-line);
 }
 
-.work-index-intro {
-  display: flex;
-  padding: clamp(3rem, 4vw, 4rem) 2rem 3rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-bottom: 1px solid rgb(0 0 0 / 8%);
-  text-align: center;
-}
-
-.work-hero-mark {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: 1rem;
-  place-items: center;
-}
-
-.work-hero-mark :global(.robot-mark) {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-
-.work-index-intro h2 {
+.work-head h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(3.4rem, 5vw, 3.75rem);
-  font-weight: 400;
+  font-size: clamp(2.5rem, 5.2vw, 4.75rem);
+  font-weight: 300;
   letter-spacing: -0.05em;
   line-height: 1;
 }
 
-.work-index-intro h2 em {
-  color: var(--signal);
-  font-weight: 400;
-}
-
-.work-intro-copy {
-  margin-top: 1.5rem;
-}
-
-.work-index-intro p {
-  max-width: 55rem;
-  margin: 0 auto 0.35rem;
-  color: var(--text-faint);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.work-index-intro p:last-child {
-  margin-bottom: 0;
-}
-
-.work-intro-actions {
-  display: flex;
-  margin-top: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-}
-
-.work-button {
-  display: inline-flex;
-  min-height: 2.75rem;
-  padding: 0.6rem 1.15rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border: 1px solid rgb(0 0 0 / 10%);
-  border-radius: 999px;
-  color: var(--text);
-  font-size: 0.875rem;
-  line-height: 1.4;
-  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
-}
-
-.work-button:hover {
-  border-color: var(--text);
-}
-
-.work-button--primary {
-  background: var(--text);
-  color: var(--bg);
-}
-
-.work-button--primary:hover {
-  background: #2f2f33;
-}
-
-.work-toolbar {
-  display: flex;
-  min-height: 5.5rem;
-  padding: 1.25rem 2rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  border-bottom: 1px solid rgb(0 0 0 / 8%);
-}
-
-.work-filters {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.work-filter {
-  min-height: 2.75rem;
-  padding: 0.35rem 0.75rem;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  color: var(--text-faint);
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 400;
+.work-intro {
+  margin: 1rem 0 0;
+  color: var(--on-ink-muted);
+  font-size: clamp(1rem, 1.3vw, 1.1875rem);
   line-height: 1.5;
-  white-space: nowrap;
-  transition: background-color 180ms ease, color 180ms ease;
+  text-wrap: pretty;
 }
 
-.work-filter:hover {
-  background: #f4f4f5;
-  color: var(--text);
-}
-
-.work-filter.is-active {
-  background: var(--text);
-  color: var(--bg);
-}
-
-.work-toolbar-meta {
-  flex: 0 0 auto;
-}
-
-.work-search {
+.work-grid {
   display: grid;
-  width: 20rem;
-  min-height: 2.25rem;
-  grid-template-columns: 1rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid rgb(0 0 0 / 8%);
-  border-radius: 2px;
-  background: var(--bg);
-  transition: border-color 180ms ease;
-}
-
-.work-search:focus-within {
-  border-color: var(--signal);
-}
-
-.work-search svg {
-  width: 1rem;
-  color: var(--text-faint);
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 1.5;
-}
-
-.work-search input {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-
-.work-search input::placeholder {
-  color: var(--text-faint);
-  opacity: 1;
-}
-
-.work-index-list {
-  background: var(--bg);
-}
-
-.work-empty[hidden] {
-  display: none;
-}
-
-.work-empty {
-  display: grid;
-  min-height: 16rem;
-  place-items: center;
-  align-content: center;
-  padding: 3rem 1rem;
-  text-align: center;
-}
-
-.work-empty svg {
-  width: 1.75rem;
-  margin-bottom: 1rem;
-  color: var(--signal);
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
-  stroke-width: 1.25;
-}
-
-.work-empty h2 {
-  margin: 0 0 0.3rem;
-  font-family: var(--font-display);
-  font-size: 1.8rem;
-  font-weight: 400;
-}
-
-.work-empty p {
-  margin: 0;
-  color: var(--text-faint);
-  font-family: var(--font-sans);
-  font-size: 0.82rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
 }
 
 @media (max-width: 900px) {
-  .work-toolbar {
-    min-height: 0;
-    padding: 1.5rem;
-    align-items: stretch;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .work-filters {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .work-toolbar-meta {
-    width: 100%;
-  }
-
-  .work-search {
-    width: 100%;
+  .work-grid {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .work-index-intro {
-    padding: 2.75rem 1.25rem 2.5rem;
-  }
-
-  .work-index-intro h2 {
-    font-size: clamp(3rem, 14vw, 4rem);
-  }
-
-  .work-index-intro p {
-    max-width: 21rem;
-    font-size: 0.95rem;
-  }
-
-  .work-intro-actions {
-    width: 100%;
-    margin-top: 1.5rem;
-  }
-
-  .work-button {
-    flex: 1;
+  .work {
     padding-inline: 0.75rem;
-    white-space: nowrap;
   }
 
-  .work-filters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.25rem;
-  }
-
-  .work-filter {
-    padding: 0.55rem 0.75rem;
-    font-size: 0.8125rem;
-  }
-
-  .work-search {
-    width: 100%;
-    min-height: 3rem;
+  .work-head {
+    padding-inline: calc(var(--page-x) - 0.75rem);
   }
 }
 </style>

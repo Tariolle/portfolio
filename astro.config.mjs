@@ -1,5 +1,5 @@
 import { satteri } from "@astrojs/markdown-satteri";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 
 // Markdown links to other sites open in a new tab, like the hand-written links.
 const externalLinksInNewTab = {
@@ -18,6 +18,28 @@ const externalLinksInNewTab = {
 export default defineConfig({
   site: "https://tariolle.com",
   output: "static",
+  // Latin subsets of the @fontsource-variable packages (SIL Open Font License), self-hosted and preloaded.
+  // Astro also generates metric-matched fallbacks, so text does not jump when the web fonts arrive.
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "Geist",
+      cssVariable: "--font-geist",
+      fallbacks: ["sans-serif"],
+      options: {
+        variants: [{ src: ["@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"], weight: "100 900", style: "normal" }],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "Geist Mono",
+      cssVariable: "--font-geist-mono",
+      fallbacks: ["monospace"],
+      options: {
+        variants: [{ src: ["@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2"], weight: "100 900", style: "normal" }],
+      },
+    },
+  ],
   markdown: {
     processor: satteri({
       // Render text exactly as written (no automatic curly quotes or dashes).
@@ -30,12 +52,5 @@ export default defineConfig({
   },
   build: {
     format: "directory",
-  },
-  vite: {
-    build: {
-      target: "esnext",
-      // The homepage-only Three.js renderer is isolated in its own 526 kB minified chunk.
-      chunkSizeWarningLimit: 550,
-    },
   },
 });

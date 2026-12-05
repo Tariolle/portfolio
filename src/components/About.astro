@@ -1,110 +1,68 @@
 ---
 import { getEntry, render } from "astro:content";
 
+// The homepage introduction. Studies and research topics live in the hero (src/data/profile.ts).
 const about = await getEntry("about", "about");
 if (!about) throw new Error("Missing src/content/about.md");
 const { Content: AboutBody } = await render(about);
 ---
 
-<section class="home-section" id="home-section" aria-labelledby="about-title">
-  <div class="about-grid">
-    <div class="about-copy" data-reveal>
-      <h2 id="about-title">{about.data.heading}</h2>
-      <div class="about-copy-body">
-        <AboutBody />
-      </div>
-    </div>
+<section class="about" id="about" aria-labelledby="about-title">
+  <h2 id="about-title">{about.data.heading}</h2>
+  <div class="about-body">
+    <AboutBody />
   </div>
 </section>
 
 <style>
-.home-section {
-  padding: clamp(2.5rem, 3vw, 3.25rem) var(--page-x) clamp(3rem, 3.5vw, 3.75rem);
-  border-bottom: 1px solid var(--line);
-}
-
-.home-section {
-  scroll-margin-top: var(--header-compact-height);
-}
-
-.about-grid {
-  width: 100%;
-}
-
-.about-copy {
+.about {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.6fr);
-  align-items: start;
-  column-gap: clamp(2rem, 3vw, 3rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(2rem, 6vw, 7rem);
+  padding: clamp(4.5rem, 9vw, 8rem) var(--gutter);
+  background: var(--bg-raised);
+  scroll-margin-top: calc(var(--header-height) - 1px);
 }
 
-.about-copy h2 {
-  max-width: 18ch;
+.about h2 {
+  max-width: 13ch;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 2.5vw, 2.4rem);
-  font-weight: 400;
-  letter-spacing: -0.012em;
-  line-height: 1.12;
+  font-size: clamp(2.25rem, 4.4vw, 4rem);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
   text-wrap: balance;
 }
 
-.about-copy-body {
+.about-body {
   display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  margin-left: 0;
+  gap: 1.35rem;
+  padding-top: 0.5rem;
 }
 
-.about-copy :global(p) {
-  color: var(--text-muted);
-  font-size: clamp(0.95rem, 1vw, 1rem);
-}
-
-.about-copy-body :global(p) {
+.about-body :global(p) {
+  max-width: 38rem;
   margin: 0;
-  line-height: 1.7;
+  color: var(--text-muted);
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
-.about-copy :global(a) {
+.about-body :global(a) {
   color: var(--text);
-  border-bottom: 1px solid var(--line-strong);
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat;
+  transition: color 200ms ease;
 }
 
-.about-copy :global(a):hover {
-  border-color: var(--signal);
-  color: var(--signal);
+.about-body :global(a:hover) {
+  color: var(--signal-on-paper);
+  background-image: linear-gradient(currentColor, currentColor);
 }
 
 @media (max-width: 900px) {
-  .about-copy {
+  .about {
     grid-template-columns: 1fr;
-  }
-
-  .about-copy h2 {
-    max-width: 18ch;
-    margin-bottom: 2rem;
-  }
-
-  .about-copy-body {
-    max-width: 42rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .home-section {
-    padding: 2.25rem 1.25rem 2.75rem;
-  }
-
-  .about-copy-body {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  .about-copy h2 {
-    margin-bottom: 1.5rem;
-    font-size: clamp(1.9rem, 8vw, 2.2rem);
   }
 }
 </style>

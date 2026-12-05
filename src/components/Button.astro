@@ -1,0 +1,100 @@
+---
+// The pill link used for every call to action. External links open in a new tab.
+// The surface around a button sets its colors through custom properties, so one component
+// works on paper, on the ink band and in the header:
+//   --button-fg       text, outline hover fill and solid fill
+//   --button-bg       the surface behind it (text color on a filled button)
+//   --button-line     outline border
+//   --button-accent / --button-on-accent   solid hover fill and its text
+//   --button-focus    focus ring
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"a">, "href"> {
+  href: string;
+  variant?: "outline" | "solid";
+  size?: "sm" | "md";
+  arrow?: "up-right" | "right" | "none";
+}
+
+const { href, variant = "outline", size = "md", arrow = "up-right", class: className, ...rest } = Astro.props;
+const glyphs = { "up-right": "↗", right: "→", none: "" } as const;
+const external = /^https?:\/\//.test(href);
+---
+
+<a
+  class:list={["button", `button--${variant}`, `button--${size}`, className]}
+  href={href}
+  target={external ? "_blank" : undefined}
+  rel={external ? "noreferrer" : undefined}
+  {...rest}
+>
+  <span class="button-label"><slot /></span>
+  {arrow !== "none" && <span class:list={["button-arrow", `button-arrow--${arrow}`]} aria-hidden="true">{glyphs[arrow]}</span>}
+</a>
+
+<style>
+.button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.05rem;
+  border: 1px solid var(--button-line, var(--line-strong));
+  border-radius: 999px;
+  color: var(--button-fg, var(--text));
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.button--sm {
+  min-height: 2.25rem;
+  padding-inline: 0.95rem;
+  font-size: 0.8125rem;
+}
+
+.button--outline:hover,
+.button--solid {
+  border-color: var(--button-fg, var(--text));
+  background: var(--button-fg, var(--text));
+  color: var(--button-bg, var(--bg));
+}
+
+.button--solid:hover {
+  border-color: var(--button-accent, var(--signal));
+  background: var(--button-accent, var(--signal));
+  color: var(--button-on-accent, var(--on-signal));
+}
+
+.button:focus-visible {
+  outline-color: var(--button-focus, var(--signal));
+}
+
+/* Trim the label to its capital height so flex centering centers the letters themselves,
+   not a line box that carries extra room for descenders. */
+.button-label,
+.button-arrow {
+  display: inline-block;
+  text-box: trim-both cap alphabetic;
+}
+
+.button-arrow {
+  font-size: 0.875rem;
+  transition: transform 420ms var(--ease-out);
+}
+
+.button:hover .button-arrow--up-right {
+  transform: translate(2px, -2px);
+}
+
+.button:hover .button-arrow--right {
+  transform: translateX(3px);
+}
+
+@media (max-width: 640px) {
+  .button {
+    min-height: 2.75rem;
+  }
+}
+</style>

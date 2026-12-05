@@ -24,9 +24,16 @@ test("homepage renders every section without errors", async ({ page }, testInfo)
   await page.goto("/");
 
   await expect(page).toHaveTitle("Florent Tariolle");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Florent Tariolle");
-  await expect(page.locator("#home-section h2")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("I build deep neural networks that think, predict and act.");
+  await expect(page.locator("#about h2")).toBeVisible();
   await expect(page.locator("[data-work-item]")).toHaveCount(workItemCount);
+
+  // Astro skips optimized images it cannot generate without failing the build.
+  // Work images are lazy-loaded, so bring each one into view first.
+  for (const image of await page.locator("img").all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "no horizontal scroll").toBeLessThanOrEqual(0);
@@ -36,22 +43,84 @@ test("homepage renders every section without errors", async ({ page }, testInfo)
   expect(errors).toEqual([]);
 });
 
-test("work filters and search narrow the list", async ({ page }) => {
+test("every work card shows its year and links out", async ({ page }) => {
   await page.goto("/");
   const items = page.locator("[data-work-item]");
-
-  await page.locator("[data-work-filter=publications]").click();
-  await expect(page).toHaveURL(/filter=publications/);
-  for (const item of await items.filter({ visible: true }).all()) {
-    await expect(item).toHaveAttribute("data-work-categories", /publications/);
+  await expect(items).toHaveCount(workItemCount);
+  for (const item of await items.all()) {
+    await expect(item.locator(".card-year")).toHaveText(/^(\d{2}\.)?\d{4}$/);
+    await expect(item.locator("a[href^='http']").first()).toBeVisible();
   }
+});
 
-  await page.locator("[data-work-search]").fill("no such project zzz");
-  await expect(items.filter({ visible: true })).toHaveCount(0);
-  await expect(page.locator("[data-work-empty]")).toBeVisible();
+test("the video surface pauses and resumes playback", async ({ page, isMobile }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
 
-  await page.goto("/?filter=projects&q=visualtorch");
-  await expect(items.filter({ visible: true })).toHaveCount(1);
+  const card = page.getByRole("article", { name: "DashVMC" });
+  const video = card.locator("video");
+  const toggle = card.getByRole("button", { name: /^(Play|Pause) DashVMC video$/ });
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(toggle).toHaveAccessibleName("Pause DashVMC video");
+
+  const nearCorner = { position: { x: 24, y: 24 } };
+  if (isMobile) await toggle.tap(nearCorner);
+  else await toggle.click(nearCorner);
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(toggle).toHaveAccessibleName("Play DashVMC video");
+  await expect(card.locator(".loop-badge")).toHaveCSS("opacity", "1");
+  await toggle.screenshot({ path: testInfo.outputPath("paused-video.png"), animations: "disabled" });
+
+  await page.locator("#about h2").scrollIntoViewIfNeeded();
+  await expect(toggle).not.toBeInViewport();
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(toggle).toBeInViewport();
+  await expect(video).toHaveJSProperty("paused", true);
+
+  if (isMobile) await toggle.tap();
+  else await toggle.press("Space");
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(toggle).toHaveAccessibleName("Pause DashVMC video");
+});
+
+test("the header name folds on scroll while its height stays fixed", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const header = page.locator("[data-site-header]");
+  const expectedHeight = isMobile ? "56px" : "60px";
+  await expect(header).not.toHaveClass(/is-compact/);
+  await expect(header).toHaveCSS("height", expectedHeight);
+  await page.mouse.wheel(0, 600);
+  await expect(header).toHaveClass(/is-compact/);
+  await expect(header).toHaveCSS("height", expectedHeight);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(header).not.toHaveClass(/is-compact/);
+});
+
+test("the section underline follows navigation direction", async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, "desktop navigation only");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#work");
+
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  const work = nav.getByRole("link", { name: "Work" });
+  const about = nav.getByRole("link", { name: "About" });
+  const origins = () => Promise.all([work, about].map((link) => link.evaluate((anchor) =>
+    parseFloat(getComputedStyle(anchor, "::after").transformOrigin) > 0 ? "right" : "left",
+  )));
+
+  await expect(work).toHaveAttribute("aria-current", "location");
+  await expect.poll(origins).toEqual(["left", "left"]);
+
+  await about.click();
+  await page.mouse.move(0, 0);
+  await expect(about).toHaveAttribute("aria-current", "location");
+  await expect.poll(origins).toEqual(["right", "left"]);
+
+  await page.locator("#work").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+  await expect(work).toHaveAttribute("aria-current", "location");
+  await expect.poll(origins).toEqual(["right", "left"]);
+  await page.screenshot({ path: testInfo.outputPath("section-underline.png"), animations: "disabled" });
 });
 
 test("internal links and the CV resolve", async ({ page, request }) => {
