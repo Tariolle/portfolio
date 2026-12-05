@@ -1,5 +1,5 @@
 ---
-title: "Geometry-Aware Joint-Embedding EEG"
+title: "Geometry-Aware Joint‑Embedding EEG"
 order: 20
 year: "06.2026"
 context: "Hackathon finalist · Top 5/25 teams"
