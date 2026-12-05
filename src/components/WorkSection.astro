@@ -56,11 +56,11 @@ const workItems = (await getCollection("work")).sort((a, b) => a.data.order - b.
 }
 
 .work-intro {
-  max-width: 34rem;
   margin: 1rem 0 0;
   color: var(--on-ink-muted);
   font-size: clamp(1rem, 1.3vw, 1.1875rem);
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 
