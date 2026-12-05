@@ -31,7 +31,7 @@ const workItems = (await getCollection("work")).sort((a, b) => a.data.order - b.
   border-radius: clamp(20px, 3vw, 36px) clamp(20px, 3vw, 36px) 0 0;
   background: var(--ink);
   color: var(--on-ink);
-  scroll-margin-top: calc(var(--header-compact-height) - 1px);
+  scroll-margin-top: calc(var(--header-height) - 1px);
 }
 
 .work-head {

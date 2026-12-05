@@ -119,14 +119,12 @@ const surname = profile.name.split(" ").slice(1).join(" ");
   background: rgb(243 242 238 / 0%);
   border-bottom: 1px solid transparent;
   transition:
-    height 500ms var(--ease-out),
     background-color 400ms ease,
     border-color 400ms ease,
     backdrop-filter 400ms ease;
 }
 
 .site-header.is-compact {
-  height: var(--header-compact-height);
   background: rgb(243 242 238 / 90%);
   border-bottom-color: var(--line);
   backdrop-filter: blur(14px) saturate(1.4);

@@ -32,8 +32,7 @@
   --site-width: 86rem;
   /* Horizontal padding that centers content in --site-width on any section, without a wrapper. */
   --gutter: max(var(--page-x), (100% - var(--site-width)) / 2);
-  --header-height: 4.5rem;
-  --header-compact-height: 3.75rem;
+  --header-height: 3.75rem;
   color-scheme: light;
 }
 
@@ -138,8 +137,7 @@ figure {
 @media (max-width: 900px) {
   :root {
     --page-x: 1.5rem;
-    --header-height: 4rem;
-    --header-compact-height: 3.5rem;
+    --header-height: 3.5rem;
   }
 }
 

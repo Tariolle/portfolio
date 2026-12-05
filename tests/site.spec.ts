@@ -53,12 +53,15 @@ test("every work card shows its year and links out", async ({ page }) => {
   }
 });
 
-test("the header name folds to its short form on scroll", async ({ page }) => {
+test("the header name folds on scroll while its height stays fixed", async ({ page, isMobile }) => {
   await page.goto("/");
   const header = page.locator("[data-site-header]");
+  const expectedHeight = isMobile ? "56px" : "60px";
   await expect(header).not.toHaveClass(/is-compact/);
+  await expect(header).toHaveCSS("height", expectedHeight);
   await page.mouse.wheel(0, 600);
   await expect(header).toHaveClass(/is-compact/);
+  await expect(header).toHaveCSS("height", expectedHeight);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(header).not.toHaveClass(/is-compact/);
 });
