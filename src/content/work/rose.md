@@ -16,7 +16,6 @@ visual:
   ratio: "16 / 9"
   plate: "ink"
   alt: "Architecture: in-client JavaScript plugins exchange messages with the Python backend over a real-time WebSocket bridge."
-  caption: "Architecture, redrawn: Python backend, real-time WebSocket bridge, in-client JavaScript plugins."
 ---
 
 Co-founded and co-developed an open-source customization tool. Built core application components spanning the Python backend, in-client JavaScript plugins, and their real-time WebSocket bridge. At its peak, the project reached 35,000 daily and 100,000 monthly active users, with 20+ contributors.
