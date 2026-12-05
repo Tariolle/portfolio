@@ -139,7 +139,7 @@ export const dreamFailures: readonly { video: string; poster: ImageMetadata; lab
     video: "/media/dash-vmc/dream-object-inconsistency.mp4",
     poster: dreamObjectInconsistency,
     label: "Object inconsistency",
-    detail: "A jump orb turns into a spike. The model loses track of what an object is from one frame to the next.",
+    detail: "Jump orbs turn into spikes. The model loses track of what an object is from one frame to the next.",
   },
   {
     video: "/media/dash-vmc/dream-impossible-obstacle.mp4",

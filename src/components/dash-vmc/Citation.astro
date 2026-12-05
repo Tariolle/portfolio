@@ -40,17 +40,16 @@ import { dashVmc } from "../../data/dash-vmc";
 </script>
 
 <style>
+/* One reading column, as wide as the section headings: the paper, its links, then the entry. */
 .citation {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2rem 1.5rem;
-  align-items: start;
+  gap: 2rem;
+  max-width: 46rem;
 }
 
 .citation-text {
   display: grid;
-  grid-column: 1 / span 5;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .paper-title {
@@ -70,11 +69,10 @@ import { dashVmc } from "../../data/dash-vmc";
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 0.75rem;
+  margin-top: 1rem;
 }
 
 .bibtex {
-  grid-column: 6 / -1;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -114,13 +112,5 @@ pre {
 
 .copy:hover {
   border-color: var(--text);
-}
-
-
-@media (max-width: 900px) {
-  .citation-text,
-  .bibtex {
-    grid-column: 1 / -1;
-  }
 }
 </style>
