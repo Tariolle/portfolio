@@ -7,7 +7,8 @@ import { dashVmc } from "../../data/dash-vmc";
 
 <div class="player" data-dream-player data-model-base={dashVmc.modelBaseUrl}>
   <div class="stage" data-stage tabindex="0" role="group" aria-label="Dream player. Hold Space to jump.">
-    <canvas width="64" height="64" role="img" aria-label="Dream frame predicted by the world model"></canvas>
+    <canvas width="64" height="64" role="img" aria-label="Dream frame predicted by the world model" data-frame></canvas>
+    <canvas class="previous" width="64" height="64" aria-hidden="true" data-previous hidden></canvas>
 
     <div class="stage-layer stage-cover" data-layer="cover">
       <button class="load" type="button" data-load>Load the world model</button>
@@ -70,7 +71,6 @@ import { dashVmc } from "../../data/dash-vmc";
 </div>
 
 <script>
-  import { morphFrame } from "../../lib/dream-player/morph";
   import type { MainToWorkerMessage, WorkerToMainMessage } from "../../lib/dream-player/protocol";
 
   type Layer = "cover" | "loading" | "countdown" | "error" | null;
@@ -78,12 +78,13 @@ import { dashVmc } from "../../data/dash-vmc";
 
   const JUMP_KEYS = new Set(["Space", "ArrowUp"]);
   const FRAME_SIZE = 64;
-  // After a collision the last frame stays up briefly, then dissolves into the next dream's first
-  // frame while a 3-2-1 countdown runs, so a human can time the first jump.
-  const DEATH_HOLD_MS = 600;
+  // After a collision the last frame stays up for a beat, then dissolves into the next dream's
+  // first frame. The agent plays on through the dissolve; a human gets a 3-2-1 countdown first,
+  // so the first jump can be timed.
+  const DEATH_HOLD_MS = 300;
   const COUNT_FROM = 3;
-  const COUNT_STEP_MS = 700;
-  const MORPH_MS = { human: 1100, agent: 650 };
+  const COUNT_STEP_MS = 600;
+  const DISSOLVE_MS = { human: 700, agent: 450 };
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fileLabel(file: string): string {
@@ -104,8 +105,11 @@ import { dashVmc } from "../../data/dash-vmc";
   function setupPlayer(root: HTMLElement) {
     const $ = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
     const stage = $<HTMLElement>("[data-stage]");
-    const canvas = $<HTMLCanvasElement>("canvas");
+    const canvas = $<HTMLCanvasElement>("[data-frame]");
     const context = canvas.getContext("2d", { alpha: false });
+    const previous = $<HTMLCanvasElement>("[data-previous]");
+    const previousContext = previous.getContext("2d", { alpha: false });
+    let dissolve: Animation[] = [];
     const panel = $<HTMLElement>("[data-panel]");
     const layers = root.querySelectorAll<HTMLElement>("[data-layer]");
     const playButton = $<HTMLButtonElement>("[data-play]");
@@ -201,31 +205,48 @@ import { dashVmc } from "../../data/dash-vmc";
       syncControls();
     };
 
-    // Dissolves the previous frame into the dream's first frame; for a human pilot, a countdown
-    // runs alongside. The dream plays when both are done.
+    // Cross-fades from the last frame shown to the new one: the old frame, on its own canvas,
+    // fades out while both blur and sharpen again. CSS filters run on the compositor, so the
+    // dissolve stays smooth while the worker computes the next frames.
+    const startDissolve = (from: Uint8ClampedArray<ArrayBuffer>, ms: number) => {
+      dissolve.forEach((animation) => animation.cancel());
+      previousContext?.putImageData(new ImageData(from, FRAME_SIZE, FRAME_SIZE), 0, 0);
+      previous.hidden = false;
+      const blur = `${Math.round(stage.clientWidth * 0.03)}px`;
+      const timing = { duration: ms, easing: "ease-in-out" };
+      dissolve = [
+        previous.animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: `blur(${blur})` }], timing),
+        canvas.animate([{ filter: `blur(${blur})` }, { filter: "blur(0)" }], timing),
+      ];
+      dissolve[0]?.finished.then(() => (previous.hidden = true), () => undefined);
+    };
+
+    // Shows the dream's first frame through a dissolve. The agent starts playing right away;
+    // a human pilot gets a countdown first.
     const beginDream = (token: number, afterDeath: boolean, first: Uint8ClampedArray<ArrayBuffer>) => {
       const from = lastFrame;
       const human = !agentPlays;
-      const morphMs = from && !reducedMotion.matches ? MORPH_MS[human ? "human" : "agent"] : 0;
-      const totalMs = human ? COUNT_FROM * COUNT_STEP_MS : morphMs;
+      paint(first);
+      if (from && !reducedMotion.matches) startDissolve(from, DISSOLVE_MS[human ? "human" : "agent"]);
+      if (!human) {
+        if (inView) send({ type: "play" });
+        return;
+      }
+      const totalMs = COUNT_FROM * COUNT_STEP_MS;
       const note = $<HTMLElement>("[data-countdown-note]");
       const number = $<HTMLElement>("[data-countdown-number]");
       note.textContent = afterDeath ? "The world model predicted a collision" : "";
       note.hidden = !afterDeath;
       counting = true;
-      if (human) {
-        showLayer("countdown");
-        announce(`Next dream in ${COUNT_FROM} seconds.`);
-      }
+      showLayer("countdown");
+      announce(`Next dream in ${COUNT_FROM} seconds.`);
       syncControls();
 
       const startedAt = performance.now();
       const tick = (now: number) => {
         if (token !== startToken) return;
         const elapsed = now - startedAt;
-        if (from && elapsed < morphMs) paint(morphFrame(from, first, FRAME_SIZE, FRAME_SIZE, elapsed / morphMs));
-        else if (lastFrame !== first) paint(first);
-        if (human) number.textContent = String(Math.max(1, COUNT_FROM - Math.floor(elapsed / COUNT_STEP_MS)));
+        number.textContent = String(Math.max(1, COUNT_FROM - Math.floor(elapsed / COUNT_STEP_MS)));
         if (elapsed < totalMs) {
           requestAnimationFrame(tick);
           return;
@@ -430,6 +451,7 @@ import { dashVmc } from "../../data/dash-vmc";
 }
 
 canvas {
+  display: block;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
@@ -443,6 +465,16 @@ canvas {
   border-radius: inherit;
   content: "";
   pointer-events: none;
+}
+
+.previous {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.previous[hidden] {
+  display: none;
 }
 
 .stage-layer {
