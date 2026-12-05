@@ -1,5 +1,6 @@
 ---
 import { dashVmc } from "../../data/dash-vmc";
+import wasted from "../../assets/dash-vmc/wasted.png";
 
 // Plays the world model in the browser. Nothing is downloaded until the visitor asks:
 // the model files come from the project's GitHub Pages site and the runtime from a CDN.
@@ -21,8 +22,11 @@ import { dashVmc } from "../../data/dash-vmc";
       <p class="stage-detail" data-loading-detail></p>
     </div>
 
+    <div class="stage-layer stage-layer--wasted" data-layer="wasted" hidden>
+      <img class="wasted" src={wasted.src} width={wasted.width} height={wasted.height} alt="Wasted" />
+    </div>
+
     <div class="stage-layer stage-layer--countdown" data-layer="countdown" hidden>
-      <p class="stage-title" data-countdown-note></p>
       <p class="countdown" data-countdown-number aria-hidden="true"></p>
     </div>
 
@@ -73,18 +77,18 @@ import { dashVmc } from "../../data/dash-vmc";
 <script>
   import type { MainToWorkerMessage, WorkerToMainMessage } from "../../lib/dream-player/protocol";
 
-  type Layer = "cover" | "loading" | "countdown" | "error" | null;
+  type Layer = "cover" | "loading" | "wasted" | "countdown" | "error" | null;
   type FrameMessage = Extract<WorkerToMainMessage, { type: "frame" }>;
 
   const JUMP_KEYS = new Set(["Space", "ArrowUp"]);
   const FRAME_SIZE = 64;
-  // After a collision the last frame stays up for a beat, then dissolves into the next dream's
-  // first frame. The agent plays on through the dissolve; a human gets a 3-2-1 countdown first,
-  // so the first jump can be timed.
-  const DEATH_HOLD_MS = 300;
+  // After a collision, whoever pilots: the frozen frame shows "Wasted", then dissolves into the
+  // next dream's first frame during a 3-2-1 countdown, so a human can time the first jump.
+  // Switching dreams by hand skips the countdown when the agent pilots.
+  const DEATH_HOLD_MS = 1200;
   const COUNT_FROM = 3;
   const COUNT_STEP_MS = 600;
-  const DISSOLVE_MS = { human: 700, agent: 450 };
+  const DISSOLVE_MS = { countdown: 700, instant: 450 };
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fileLabel(file: string): string {
@@ -221,22 +225,19 @@ import { dashVmc } from "../../data/dash-vmc";
       dissolve[0]?.finished.then(() => (previous.hidden = true), () => undefined);
     };
 
-    // Shows the dream's first frame through a dissolve. The agent starts playing right away;
-    // a human pilot gets a countdown first.
+    // Shows the dream's first frame through a dissolve. After a collision, or when a human
+    // pilots, a countdown runs first; otherwise the agent starts playing right away.
     const beginDream = (token: number, afterDeath: boolean, first: Uint8ClampedArray<ArrayBuffer>) => {
       const from = lastFrame;
-      const human = !agentPlays;
+      const countdown = afterDeath || !agentPlays;
       paint(first);
-      if (from && !reducedMotion.matches) startDissolve(from, DISSOLVE_MS[human ? "human" : "agent"]);
-      if (!human) {
+      if (from && !reducedMotion.matches) startDissolve(from, DISSOLVE_MS[countdown ? "countdown" : "instant"]);
+      if (!countdown) {
         if (inView) send({ type: "play" });
         return;
       }
       const totalMs = COUNT_FROM * COUNT_STEP_MS;
-      const note = $<HTMLElement>("[data-countdown-note]");
       const number = $<HTMLElement>("[data-countdown-number]");
-      note.textContent = afterDeath ? "The world model predicted a collision" : "";
-      note.hidden = !afterDeath;
       counting = true;
       showLayer("countdown");
       announce(`Next dream in ${COUNT_FROM} seconds.`);
@@ -283,6 +284,7 @@ import { dashVmc } from "../../data/dash-vmc";
       if (message.ended) {
         ended = true;
         playing = false;
+        showLayer("wasted");
         announce("The world model predicted a collision.");
         syncControls();
         nextDreamTimer = window.setTimeout(() => selectSeed(seedIndex + 1, true), DEATH_HOLD_MS);
@@ -514,15 +516,29 @@ canvas {
   font-weight: 500;
 }
 
-/* Light scrim: the dissolve between dreams stays visible behind the numbers. */
+/* Light scrims: the frozen frame and the dissolve stay visible behind them. */
+.stage-layer--wasted {
+  background: color-mix(in srgb, #000 45%, transparent);
+  pointer-events: none;
+}
+
+.wasted {
+  width: min(78%, 30rem);
+  height: auto;
+  animation: wasted-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes wasted-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
 .stage-layer--countdown {
   align-content: center;
   background: color-mix(in srgb, #000 30%, transparent);
   pointer-events: none;
-}
-
-.stage-layer--countdown .stage-title[hidden] {
-  display: none;
 }
 
 .countdown {
