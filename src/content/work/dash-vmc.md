@@ -17,7 +17,7 @@ visual:
   ratio: "16 / 9"
   plate: "ink"
   alt: "A montage of the agent playing Geometry Dash live, switching from the color game feed to a grayscale reconstruction from FSQ tokens."
-  caption: "The agent plays Geometry Dash live on my PC. The grayscale view is decoded from the FSQ tokens the transformer uses to summarize gameplay for the controller."
+  caption: "The agent plays Geometry Dash live on my PC. The grayscale view is decoded from the FSQ tokens."
 ---
 
 I used about two hours of gameplay to train an imitation policy, then refined it with PPO in rollouts from a frozen world model. The agent survived longer than the imitation baseline on three official levels and one held-out layout. It played at 60 FPS while a single RTX 2060 handled the game, screen recording, and model inference.

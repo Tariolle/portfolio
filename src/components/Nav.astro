@@ -11,7 +11,6 @@ const sectionHref = (section: string) => activePage === "home" ? `#${section}` :
 const links = [
   { label: "Work", href: sectionHref("work"), section: "work" },
   { label: "About", href: sectionHref("about"), section: "about" },
-  { label: "Contact", href: sectionHref("contact"), section: "contact" },
 ] as const;
 
 // "Florent Tariolle" collapses to "F. Tariolle" on scroll: the letters after the initial fold away
