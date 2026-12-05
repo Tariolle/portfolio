@@ -16,9 +16,8 @@ visual:
   image: "../../assets/work/dash-vmc-poster.png"
   ratio: "16 / 9"
   plate: "ink"
-  alt: "Live Geometry Dash play on an official level; a wipe reveals the agent's grayscale view of the same frames."
-  caption: "Live play from pixels, wiping into the agent's grayscale model view."
-  credit: "Footage: Geometry Dash, RobTop Games"
+  alt: "A montage of the agent playing Geometry Dash live, switching from the game in color to the same frames in grayscale."
+  caption: "Recorded live on my PC as the agent played Geometry Dash. The grayscale view shows the frames it uses to time its jumps."
 ---
 
-Developed a world-model agent for live Geometry Dash control from pixels, refining a behaviour-cloned policy with PPO entirely in frozen-model rollouts. Trained offline on approximately two hours of gameplay; improved survival over cloning on three official levels and a held-out layout, with 60-FPS control on an RTX 2060.
+I used about two hours of gameplay to train an imitation policy, then refined it with PPO in rollouts from a frozen world model. The agent survived longer than the imitation baseline on three official levels and one held-out layout. It played at 60 FPS while a single RTX 2060 handled the game, screen recording, and model inference.
