@@ -3,9 +3,8 @@
 // noted next to it. Edit values here, not in components.
 import type { ImageMetadata } from "astro";
 import dreamEmptyLevel from "../assets/dash-vmc/dream-empty-level.jpg";
-import dreamEndlessEnding from "../assets/dash-vmc/dream-endless-ending.jpg";
 import dreamImpossibleObstacle from "../assets/dash-vmc/dream-impossible-obstacle.jpg";
-import dreamImpossibleState from "../assets/dash-vmc/dream-impossible-state.jpg";
+import dreamObjectInconsistency from "../assets/dash-vmc/dream-object-inconsistency.jpg";
 import dreamInfiniteReplication from "../assets/dash-vmc/dream-infinite-replication.jpg";
 import liveFrame from "../assets/dash-vmc/see-1-frame.png";
 import liveCrop from "../assets/dash-vmc/see-2-crop.png";
@@ -122,7 +121,7 @@ export const transitionLatency: readonly { model: string; ms: number }[] = [
 // Table "Recorded-action rollout diagnostics": decoder-space PSNR against the recorded frames.
 export const rolloutFidelity = { oneStepDb: 32.83, oneScreenDb: 19.99, screenSteps: 45 } as const;
 
-// Dream continuations past the training horizon that break, captioned from the original project page.
+// Dream continuations past the training horizon that break.
 export const dreamFailures: readonly { video: string; poster: ImageMetadata; label: string; detail: string }[] = [
   {
     video: "/media/dash-vmc/dream-infinite-replication.mp4",
@@ -134,19 +133,13 @@ export const dreamFailures: readonly { video: string; poster: ImageMetadata; lab
     video: "/media/dash-vmc/dream-empty-level.mp4",
     poster: dreamEmptyLevel,
     label: "Empty level",
-    detail: "The pillars vanish and the cube runs on across an empty floor.",
+    detail: "No obstacle is the most likely next obstacle, so the model generates an empty floor.",
   },
   {
-    video: "/media/dash-vmc/dream-endless-ending.mp4",
-    poster: dreamEndlessEnding,
-    label: "Endless ending",
-    detail: "A plausible opening of platforms and spikes fades into an empty floor that never ends.",
-  },
-  {
-    video: "/media/dash-vmc/dream-impossible-state.mp4",
-    poster: dreamImpossibleState,
-    label: "Impossible state",
-    detail: "Spikes and a wall appear where no input can survive them.",
+    video: "/media/dash-vmc/dream-object-inconsistency.mp4",
+    poster: dreamObjectInconsistency,
+    label: "Object inconsistency",
+    detail: "A jump orb turns into a spike. The model loses track of what an object is from one frame to the next.",
   },
   {
     video: "/media/dash-vmc/dream-impossible-obstacle.mp4",
