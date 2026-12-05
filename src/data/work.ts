@@ -70,7 +70,7 @@ export const workItems = ([
     details: ["F. Tariolle · F. Yger", "Accepted paper; poster at the PTA workshop, NeurIPS 2026", "Two hours of gameplay · 60 FPS on an RTX 2060"],
     links: [
       { label: "arXiv", href: "https://arxiv.org/abs/2609.40003" },
-      { label: "Demo", href: "https://tariolle.github.io/dash-vmc/" },
+      { label: "Demo", href: "https://tariolle.com/dash-vmc/" },
       { label: "Code", href: "https://github.com/Tariolle/dash-vmc" },
     ],
   },

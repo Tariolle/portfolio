@@ -1,8 +1,29 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
-// A commit SHA from the CV build avoids raw.githubusercontent.com serving a cached PDF.
-const ref = process.env.CV_REF || "refs/heads/master";
-const source = `https://raw.githubusercontent.com/Tariolle/curriculum-vitae/${ref}/main.pdf`;
+const repository = "Tariolle/curriculum-vitae";
+const branch = "master";
+
+// A commit SHA avoids raw.githubusercontent.com serving a cached PDF right after a CV build.
+async function resolveRef() {
+  if (process.env.CV_REF) return process.env.CV_REF;
+
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repository}/commits/${branch}`, {
+      headers: { Accept: "application/vnd.github.sha" },
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+
+    const sha = (await response.text()).trim();
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("unexpected response");
+    return sha;
+  } catch (error) {
+    console.warn(`Unable to resolve the latest CV commit (${error.message}); using the branch ref.`);
+    return `refs/heads/${branch}`;
+  }
+}
+
+const ref = await resolveRef();
+const source = `https://raw.githubusercontent.com/${repository}/${ref}/main.pdf`;
 const outputDirectory = new URL("../public/", import.meta.url);
 const output = new URL("cv.pdf", outputDirectory);
 
@@ -22,4 +43,4 @@ if (signature !== "%PDF-") {
 await mkdir(outputDirectory, { recursive: true });
 await writeFile(output, pdf);
 
-console.log(`Synchronized CV (${pdf.byteLength} bytes).`);
+console.log(`Synchronized CV from ${ref} (${pdf.byteLength} bytes).`);
