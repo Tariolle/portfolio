@@ -19,9 +19,9 @@
   --ink-line: rgb(237 236 231 / 9%);
   --ink-line-strong: rgb(237 236 231 / 20%);
 
-  /* One accent: ultramarine on paper, a lighter tint on ink. */
-  --signal: #3532e0;
-  --signal-on-ink: #aeabff;
+  /* One accent: blue on paper, a lighter tint on ink. */
+  --signal: #123be0;
+  --signal-on-ink: #a5aeff;
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
