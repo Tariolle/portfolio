@@ -41,8 +41,7 @@ const work = defineCollection({
           // Plate behind the media: a white or off-white plate suits figures, ink suits footage and diagrams.
           plate: z.enum(["white", "paper", "ink"]).default("white"),
           alt: z.string().min(1),
-          // Optional: leave it out when the figure already says everything.
-          caption: z.string().min(1).optional(),
+          caption: z.string().min(1),
           credit: z.string().optional(),
         })
         .refine(

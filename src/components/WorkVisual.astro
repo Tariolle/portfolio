@@ -56,12 +56,10 @@ const sizes = feature ? "(max-width: 900px) 100vw, 60vw" : "(max-width: 900px) 1
       />
     ) : null}
   </div>
-  {(visual.caption || visual.credit) && (
-    <figcaption>
-      {visual.caption}
-      {visual.credit && <span class="credit"> {visual.credit}.</span>}
-    </figcaption>
-  )}
+  <figcaption>
+    {visual.caption}
+    {visual.credit && <span class="credit"> {visual.credit}.</span>}
+  </figcaption>
 </figure>
 
 <style>
