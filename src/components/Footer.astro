@@ -26,7 +26,7 @@ import { mailto, profile } from "../data/profile";
   gap: clamp(1.75rem, 4vw, 3.25rem);
   padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter) 2rem;
   background: var(--signal);
-  color: #fff;
+  color: var(--on-signal);
   scroll-margin-top: calc(var(--header-height) - 1px);
 }
 
@@ -56,12 +56,12 @@ import { mailto, profile } from "../data/profile";
   font-weight: 400;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-  background: linear-gradient(rgb(255 255 255 / 45%), rgb(255 255 255 / 45%)) 0 100% / 100% 1px no-repeat;
+  background: linear-gradient(color-mix(in srgb, var(--on-signal) 45%, transparent), color-mix(in srgb, var(--on-signal) 45%, transparent)) 0 100% / 100% 1px no-repeat;
   transition: background-image 200ms ease;
 }
 
 .contact-email:hover {
-  background-image: linear-gradient(#fff, #fff);
+  background-image: linear-gradient(var(--on-signal), var(--on-signal));
 }
 
 .contact-email span {
@@ -73,7 +73,7 @@ import { mailto, profile } from "../data/profile";
 }
 
 .contact a:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-signal);
 }
 
 .contact-bottom {
@@ -83,13 +83,12 @@ import { mailto, profile } from "../data/profile";
   justify-content: space-between;
   gap: 1rem 2rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgb(255 255 255 / 28%);
+  border-top: 1px solid color-mix(in srgb, var(--on-signal) 28%, transparent);
   font-size: 0.875rem;
 }
 
 .contact-bottom p {
   margin: 0;
-  color: rgb(255 255 255 / 78%);
 }
 
 .contact-bottom nav {
@@ -102,7 +101,6 @@ import { mailto, profile } from "../data/profile";
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
-  color: #fff;
 }
 
 .contact-bottom nav a:hover {

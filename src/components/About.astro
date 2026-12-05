@@ -20,6 +20,7 @@ const { Content: AboutBody } = await render(about);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: clamp(2rem, 6vw, 7rem);
   padding: clamp(4.5rem, 9vw, 8rem) var(--gutter);
+  background: var(--bg-raised);
   scroll-margin-top: calc(var(--header-height) - 1px);
 }
 
@@ -55,7 +56,7 @@ const { Content: AboutBody } = await render(about);
 }
 
 .about-body :global(a:hover) {
-  color: var(--signal);
+  color: var(--signal-on-paper);
   background-image: linear-gradient(currentColor, currentColor);
 }
 

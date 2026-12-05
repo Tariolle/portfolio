@@ -115,7 +115,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
   left: 0;
   width: 100%;
   height: var(--header-height);
-  background: rgb(243 242 238 / 0%);
+  background: transparent;
   border-bottom: 1px solid transparent;
   transition:
     background-color 400ms ease,
@@ -124,7 +124,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 }
 
 .site-header.is-compact {
-  background: rgb(243 242 238 / 90%);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   border-bottom-color: var(--line);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -146,18 +146,18 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 
 /* Opaque over the bands: large light headings would otherwise ghost through the bar. */
 .site-header.is-compact[data-theme="ink"] {
-  background: rgb(13 14 16);
+  background: var(--ink);
   border-bottom-color: var(--ink-line);
 }
 
 .site-header[data-theme="signal"] {
-  --header-text: #fff;
-  --header-muted: rgb(255 255 255 / 80%);
+  --header-text: var(--on-signal);
+  --header-muted: var(--on-signal);
 }
 
 .site-header.is-compact[data-theme="signal"] {
   background: var(--signal);
-  border-bottom-color: rgb(255 255 255 / 20%);
+  border-bottom-color: color-mix(in srgb, var(--on-signal) 20%, transparent);
 }
 
 .site-header[data-theme="ink"] .nav-cv,
@@ -306,6 +306,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 
 .nav-cv:hover {
   background: var(--signal);
+  color: var(--on-signal);
 }
 
 .nav-cv span:last-child {
@@ -365,7 +366,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 }
 
 .mobile-menu::backdrop {
-  background: rgb(13 14 16 / 20%);
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
 }
 
 .mobile-menu-top {
