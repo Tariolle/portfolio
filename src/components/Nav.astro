@@ -1,4 +1,5 @@
 ---
+import Button from "./Button.astro";
 import { profile } from "../data/profile";
 
 interface Props {
@@ -35,9 +36,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
           {link.label}
         </a>
       ))}
-      <a class="nav-cv" href="/cv.pdf">
-        CV <span aria-hidden="true">↗</span>
-      </a>
+      <Button href={profile.cv.href} variant="solid" size="sm">{profile.cv.label}</Button>
     </nav>
 
     <button class="menu-trigger" popovertarget="mobile-menu" aria-label="Open navigation">
@@ -52,7 +51,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
       <button class="menu-close" popovertarget="mobile-menu" popovertargetaction="hide">Close</button>
     </div>
     <nav aria-label="Mobile navigation">
-      {[...links, { label: "CV", href: "/cv.pdf", section: undefined }].map((link) => (
+      {[...links, profile.cv].map((link) => (
         <a href={link.href}>{link.label}</a>
       ))}
     </nav>
@@ -61,6 +60,29 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 </header>
 
 <script>
+  // Header: compact after the first scroll step, which folds the name to "F. Tariolle",
+  // and takes the colors of the section under it (data-header-theme), so it stays legible.
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  const themedSections = Array.from(document.querySelectorAll<HTMLElement>("[data-header-theme]"));
+  let headerFrame = 0;
+  const updateHeader = () => {
+    headerFrame = 0;
+    if (!header) return;
+    header.classList.toggle("is-compact", window.scrollY > 24);
+    const line = header.offsetHeight / 2;
+    const under = themedSections.find((section) => {
+      const { top, bottom } = section.getBoundingClientRect();
+      return top <= line && bottom > line;
+    });
+    header.dataset.theme = under?.dataset.headerTheme ?? "paper";
+  };
+  const requestHeaderUpdate = () => {
+    if (!headerFrame) headerFrame = window.requestAnimationFrame(updateHeader);
+  };
+  window.addEventListener("scroll", requestHeaderUpdate, { passive: true });
+  window.addEventListener("resize", requestHeaderUpdate);
+  updateHeader();
+
   // Measure each folding letter so its width can transition to and from zero.
   const brand = document.querySelector<HTMLElement>("[data-brand]");
   const measureBrand = () => {
@@ -156,6 +178,10 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 .site-header[data-theme="ink"] {
   --header-text: var(--on-ink);
   --header-muted: var(--on-ink-muted);
+  --button-bg: var(--ink);
+  --button-accent: var(--on-ink-muted);
+  --button-on-accent: var(--ink);
+  --button-focus: var(--on-ink);
 }
 
 /* Opaque over the bands: large light headings would otherwise ghost through the bar. */
@@ -167,22 +193,15 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 .site-header[data-theme="signal"] {
   --header-text: var(--on-signal);
   --header-muted: var(--on-signal);
+  --button-bg: var(--ink);
+  --button-accent: var(--on-ink-muted);
+  --button-on-accent: var(--ink);
+  --button-focus: var(--on-signal);
 }
 
 .site-header.is-compact[data-theme="signal"] {
   background: var(--signal);
   border-bottom-color: color-mix(in srgb, var(--on-signal) 20%, transparent);
-}
-
-.site-header[data-theme="ink"] .nav-cv,
-.site-header[data-theme="signal"] .nav-cv {
-  background: var(--header-text);
-  color: var(--ink);
-}
-
-.site-header[data-theme="ink"] .nav-cv:hover,
-.site-header[data-theme="signal"] .nav-cv:hover {
-  background: var(--header-muted);
 }
 
 /* Brand: "Florent Tariolle" <-> "F. Tariolle" */
@@ -266,6 +285,7 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 }
 
 .desktop-nav {
+  --button-fg: var(--header-text, var(--text));
   display: flex;
   align-items: center;
   gap: clamp(1.25rem, 2.4vw, 2.25rem);
@@ -302,34 +322,6 @@ const surname = profile.name.split(" ").slice(1).join(" ");
 .nav-link.active::after {
   transform: scaleX(1);
   transform-origin: var(--underline-origin, left);
-}
-
-.nav-cv {
-  display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.95rem;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  transition: background-color 220ms ease;
-}
-
-.nav-cv:hover {
-  background: var(--signal);
-  color: var(--on-signal);
-}
-
-.nav-cv span {
-  font-size: 0.875rem;
-  transition: transform 420ms var(--ease-out);
-}
-
-.nav-cv:hover span {
-  transform: translate(2px, -2px);
 }
 
 .menu-trigger {

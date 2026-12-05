@@ -15,7 +15,7 @@ import { mailto, profile } from "../data/profile";
       {profile.profiles.map((link) => (
         <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
       ))}
-      <a href="/cv.pdf">CV</a>
+      <a href={profile.cv.href}>{profile.cv.label}</a>
     </nav>
   </div>
 </footer>

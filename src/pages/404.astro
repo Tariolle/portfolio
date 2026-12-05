@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
 import { profile } from "../data/profile";
 ---
 
@@ -8,7 +9,7 @@ import { profile } from "../data/profile";
     <p class="not-found-code">404</p>
     <h1 id="not-found-title">Outside the field.</h1>
     <p class="not-found-text">The page you requested does not exist.</p>
-    <a class="not-found-link" href="/">Return home <span aria-hidden="true">→</span></a>
+    <Button href="/" variant="solid" arrow="right">Return home</Button>
   </section>
 </BaseLayout>
 
@@ -39,28 +40,8 @@ import { profile } from "../data/profile";
 }
 
 .not-found-text {
-  margin: 1.5rem 0 0;
+  margin: 1.5rem 0 2rem;
   color: var(--text-muted);
   font-size: clamp(1rem, 1.4vw, 1.25rem);
-}
-
-.not-found-link {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 2rem;
-  padding: 0 1.15rem;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: background-color 200ms ease;
-}
-
-.not-found-link:hover {
-  background: var(--signal);
-  color: var(--on-signal);
 }
 </style>

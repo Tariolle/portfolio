@@ -1,10 +1,11 @@
 ---
+import Button from "./Button.astro";
 import { mailto, profile } from "../data/profile";
+import { joinList, listSeparator } from "../lib/list";
 
 const [upcomingBefore = "", upcomingAfter = ""] = profile.upcoming.text.split(profile.upcoming.link.label);
-const [engineering, master] = profile.education;
-const topics = profile.topics.map((topic) => topic.toLowerCase());
-const topicList = `${topics.slice(0, -1).join(", ")} and ${topics.at(-1)}`;
+const { education } = profile;
+const topicList = joinList(profile.topics.map((topic) => topic.toLowerCase()));
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -15,13 +16,11 @@ const topicList = `${topics.slice(0, -1).join(", ")} and ${topics.at(-1)}`;
 
     <div class="hero-side">
       <p class="hero-intro">
-        {engineering && master && (
+        {education.map((entry, index) => (
           <>
-            {engineering.degree} at <a href={engineering.href} target="_blank" rel="noreferrer">{engineering.school}</a>
-            {" "}and {master.degree} at the <a href={master.href} target="_blank" rel="noreferrer">{master.school}</a>.
+            {listSeparator(index, education.length)}{entry.degree} at {"article" in entry && `${entry.article} `}<a href={entry.href} target="_blank" rel="noreferrer">{entry.school}</a>
           </>
-        )}
-        {" "}I work on {topicList}.
+        ))}. I work on {topicList}.
       </p>
 
       <p class="hero-next">
@@ -29,13 +28,8 @@ const topicList = `${topics.slice(0, -1).join(", ")} and ${topics.at(-1)}`;
       </p>
 
       <nav class="hero-links" aria-label="Contact and profiles">
-        <a class="pill pill--solid" href={mailto}>Email <span aria-hidden="true">↗</span></a>
-        {profile.profiles.map((link) => (
-          <a class="pill" href={link.href} target="_blank" rel="noreferrer">
-            {link.label} <span aria-hidden="true">↗</span>
-          </a>
-        ))}
-        <a class="pill" href="/cv.pdf">CV <span aria-hidden="true">↗</span></a>
+        <Button href={mailto} variant="solid">Email</Button>
+        {[...profile.profiles, profile.cv].map((link) => <Button href={link.href}>{link.label}</Button>)}
       </nav>
     </div>
   </div>
@@ -113,38 +107,6 @@ const topicList = `${topics.slice(0, -1).join(", ")} and ${topics.at(-1)}`;
   margin-top: clamp(1.75rem, 3vw, 2.5rem);
 }
 
-.pill {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 1.05rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
-}
-
-.pill:hover {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
-}
-
-.pill--solid {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
-}
-
-.pill--solid:hover {
-  border-color: var(--signal);
-  background: var(--signal);
-  color: var(--on-signal);
-}
-
 /* Highlights: a static row of real figures. */
 .hero-highlights {
   display: grid;
@@ -208,10 +170,6 @@ const topicList = `${topics.slice(0, -1).join(", ")} and ${topics.at(-1)}`;
     font-size: clamp(2.5rem, 11.6vw, 3.4rem);
     letter-spacing: -0.042em;
     line-height: 1.02;
-  }
-
-  .pill {
-    min-height: 2.75rem;
   }
 
   .highlight-value {

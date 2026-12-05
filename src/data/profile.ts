@@ -1,7 +1,6 @@
 // Identity and contact details reused across the site. Edit here, not in components.
 export const profile = {
   name: "Florent Tariolle",
-  shortName: "F. Tariolle",
   email: "florent.tariolle@gmail.com",
   description:
     "Florent Tariolle works on representation learning, world models, reinforcement learning, and self-supervised learning.",
@@ -9,9 +8,10 @@ export const profile = {
   topics: ["World models", "Self-supervised learning", "Reinforcement learning"],
   role: "Deep learning research",
   location: "Rouen, France",
+  // Read as one sentence in the hero: "{degree} at {article} {school}", joined with "and".
   education: [
     { degree: "Engineering student in Computer Science and AI", school: "INSA Rouen Normandy", href: "https://www.insa-rouen.fr/" },
-    { degree: "Master's student in Machine Learning for AI", school: "University of Rouen Normandy", href: "https://mastersd.univ-rouen.fr/mlai.php" },
+    { degree: "Master's student in Machine Learning for AI", article: "the", school: "University of Rouen Normandy", href: "https://mastersd.univ-rouen.fr/mlai.php" },
   ],
   // Approved wording. Only `link.label` is linked, to `link.href`.
   upcoming: {
@@ -30,6 +30,8 @@ export const profile = {
     { label: "Scholar", href: "https://scholar.google.com/citations?user=z5QWV8kAAAAJ" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/florent-tariolle/" },
   ],
+  // Synced at build time from Tariolle/curriculum-vitae (scripts/sync-cv.mjs).
+  cv: { label: "CV", href: "/cv.pdf" },
 } as const;
 
 export const mailto = `mailto:${profile.email}`;
