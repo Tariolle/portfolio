@@ -8,7 +8,7 @@ import "../styles/global.css";
 interface Props {
   title?: string;
   description?: string;
-  page?: "home" | "cv";
+  page?: "home";
   image?: string;
 }
 
@@ -24,7 +24,7 @@ const socialImage = new URL(image, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
@@ -42,19 +42,6 @@ const socialImage = new URL(image, Astro.site);
     <meta name="twitter:image" content={socialImage} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon-robot-transparent.png" type="image/png" sizes="512x512" />
-    <style is:inline>
-      html,
-      body,
-      .hero,
-      [data-latent-field] {
-        background: #ffffff;
-        color-scheme: light;
-      }
-
-      [data-latent-field] canvas {
-        background: #ffffff;
-      }
-    </style>
     <title>{title}</title>
   </head>
   <body data-page={page}>

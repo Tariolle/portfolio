@@ -6,8 +6,6 @@ if (root) {
   const items = Array.from(root.querySelectorAll<HTMLElement>("[data-work-item]"));
   const count = root.querySelector<HTMLElement>("[data-work-count]");
   const empty = root.querySelector<HTMLElement>("[data-work-empty]");
-  const emptyTitle = root.querySelector<HTMLElement>("[data-work-empty-title]");
-  const emptyCopy = root.querySelector<HTMLElement>("[data-work-empty-copy]");
   let activeFilter = "all";
 
   const updateUrl = () => {
@@ -39,11 +37,7 @@ if (root) {
 
     if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? "result" : "results"}`;
 
-    if (empty && emptyTitle && emptyCopy) {
-      empty.hidden = visibleCount !== 0;
-      emptyTitle.textContent = "No matching work.";
-      emptyCopy.textContent = "Try another filter or search term.";
-    }
+    if (empty) empty.hidden = visibleCount !== 0;
 
     filters.forEach((filter) => {
       const selected = filter.dataset.workFilter === activeFilter;

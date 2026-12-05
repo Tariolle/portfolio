@@ -50,20 +50,6 @@ const startAnimations = () => {
       },
     });
   });
-
-  document.querySelectorAll<HTMLElement>("[data-section-rule]").forEach((rule) => {
-    gsap.from(rule, {
-      scaleX: 0,
-      transformOrigin: "left center",
-      duration: 1.1,
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: rule,
-        start: "top 94%",
-        once: true,
-      },
-    });
-  });
 };
 
 if (!reducedMotion) {
