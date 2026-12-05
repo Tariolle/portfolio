@@ -1,5 +1,5 @@
 import { satteri } from "@astrojs/markdown-satteri";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 
 // Markdown links to other sites open in a new tab, like the hand-written links.
 const externalLinksInNewTab = {
@@ -18,6 +18,28 @@ const externalLinksInNewTab = {
 export default defineConfig({
   site: "https://tariolle.com",
   output: "static",
+  // Latin subsets of the @fontsource-variable packages, self-hosted and preloaded. Astro also
+  // generates metric-matched fallbacks, so text does not jump when the web fonts arrive.
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "Inter",
+      cssVariable: "--font-inter",
+      fallbacks: ["sans-serif"],
+      options: {
+        variants: [{ src: ["@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"], weight: "100 900", style: "normal" }],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "Newsreader",
+      cssVariable: "--font-newsreader",
+      fallbacks: ["serif"],
+      options: {
+        variants: [{ src: ["@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2"], weight: "200 800", style: "normal" }],
+      },
+    },
+  ],
   markdown: {
     processor: satteri({
       // Render text exactly as written (no automatic curly quotes or dashes).

@@ -28,6 +28,11 @@ test("homepage renders every section without errors", async ({ page }, testInfo)
   await expect(page.locator("#home-section h2")).toBeVisible();
   await expect(page.locator("[data-work-item]")).toHaveCount(workItemCount);
 
+  // Astro skips optimized images it cannot generate without failing the build.
+  for (const image of await page.locator("img").all()) {
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "no horizontal scroll").toBeLessThanOrEqual(0);
 

@@ -9,8 +9,8 @@
   --signal: #ff4b2b;
   --line: #e4e4e7;
   --line-strong: #a1a1aa;
-  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Iowan Old Style", "Iowan Old Style BT", "ITC Iowan Old Style", "Newsreader Variable", Newsreader, Palatino, Georgia, ui-serif, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Iowan Old Style", "Iowan Old Style BT", "ITC Iowan Old Style", var(--font-newsreader), Palatino, Georgia, ui-serif, serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --page-x: 2rem;
   --site-width: 74rem;

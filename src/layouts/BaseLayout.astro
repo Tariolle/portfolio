@@ -1,6 +1,6 @@
 ---
-import "@fontsource-variable/inter";
-import "@fontsource-variable/newsreader";
+import { Font, getImage } from "astro:assets";
+import robot from "../assets/robot.png";
 import Analytics from "@vercel/analytics/astro";
 import Nav from "../components/Nav.astro";
 import { profile } from "../data/profile";
@@ -20,6 +20,7 @@ const {
   image = "/images/og-portfolio-light.png",
 } = Astro.props;
 
+const favicon = await getImage({ src: robot, width: 96, format: "png" });
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(image, Astro.site);
 ---
@@ -42,8 +43,10 @@ const socialImage = new URL(image, Astro.site);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon-robot-transparent.png" type="image/png" sizes="512x512" />
+    <link rel="icon" href={favicon.src} type="image/png" sizes="96x96" />
     <title>{title}</title>
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-newsreader" preload />
   </head>
   <body data-page={page}>
     <a class="skip-link" href="#main-content">Skip to content</a>
