@@ -13,12 +13,12 @@ visual:
   # Transparent plot marks from the published deck's presentation/figures/riemann_latent.png.
   panels:
     - { image: "../../assets/work/eeg-poincare-sigreg-ambient.png", label: "SIGReg-ambient (ours)" }
-    - { image: "../../assets/work/eeg-poincare-random-init.png", label: "Random init (baseline)" }
+    - { image: "../../assets/work/eeg-poincare-random-init.png", label: "Untrained encoder" }
     - { image: "../../assets/work/eeg-poincare-sigreg-tangent.png", label: "SIGReg-tangent" }
     - { image: "../../assets/work/eeg-poincare-peira-tangent.png", label: "PEIRA-tangent" }
   ratio: "3 / 2"
   plate: "white"
-  alt: "Poincaré disks for SIGReg-ambient, random initialization, SIGReg-tangent, and PEIRA-tangent. Blue points are normal EEG recordings and red points are abnormal recordings."
+  alt: "Poincaré disks for SIGReg-ambient, an untrained encoder, SIGReg-tangent, and PEIRA-tangent. Blue points are normal EEG recordings and red points are abnormal recordings."
   caption: "Frozen EEG representations projected onto Poincaré disks using AIRM Riemannian t-SNE."
 ---
 
