@@ -3,6 +3,6 @@
   "compilerOptions": {
     "verbatimModuleSyntax": true
   },
-  "include": [".astro/types.d.ts", "src/**/*", "astro.config.mjs"],
+  "include": [".astro/types.d.ts", "src/**/*", "tests/**/*", "astro.config.mjs", "playwright.config.ts"],
   "exclude": ["dist", "node_modules"]
 }

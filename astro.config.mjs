@@ -19,9 +19,11 @@ export default defineConfig({
   site: "https://tariolle.com",
   output: "static",
   markdown: {
-    // Render text exactly as written (no automatic curly quotes or dashes).
-    smartypants: false,
-    processor: satteri({ hastPlugins: [externalLinksInNewTab] }),
+    processor: satteri({
+      // Render text exactly as written (no automatic curly quotes or dashes).
+      features: { smartPunctuation: false },
+      hastPlugins: [externalLinksInNewTab],
+    }),
   },
   devToolbar: {
     enabled: false,

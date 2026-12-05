@@ -15,3 +15,7 @@ public/cv.pdf
 .DS_Store
 .vercel
 .env*
+
+# Playwright
+test-results/
+playwright-report/
