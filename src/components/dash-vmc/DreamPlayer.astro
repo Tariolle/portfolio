@@ -61,7 +61,7 @@ import wasted from "../../assets/dash-vmc/wasted.png";
     <dl class="readout">
       <div><dt>Step</dt><dd data-readout="step">0</dd></div>
       <div><dt>Action</dt><dd data-readout="action">Idle</dd></div>
-      <div><dt>Collision risk</dt><dd data-readout="risk">0%</dd></div>
+      <div><dt>Death probability</dt><dd data-readout="death">0%</dd></div>
       <div><dt>Frame time</dt><dd data-readout="latency">–</dd></div>
       <div><dt>Runs on</dt><dd data-readout="backend">–</dd></div>
     </dl>
@@ -277,7 +277,7 @@ import wasted from "../../assets/dash-vmc/wasted.png";
       }
       readout("step").textContent = String(message.step);
       readout("action").textContent = message.action === 1 ? "Jump" : "Idle";
-      readout("risk").textContent = `${Math.round(message.deathProbability * 100)}%`;
+      readout("death").textContent = `${Math.round(message.deathProbability * 100)}%`;
       readout("latency").textContent = message.latencyMs > 0 ? `${message.latencyMs.toFixed(0)} ms` : "–";
       root.toggleAttribute("data-action-jump", message.action === 1);
 
