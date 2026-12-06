@@ -12,7 +12,12 @@
       "permanent": true
     },
     {
-      "source": "/dash-vmc/player/:path*",
+      "source": "/dash-vmc/player/",
+      "destination": "/dash-vmc/#dreams",
+      "permanent": true
+    },
+    {
+      "source": "/dash-vmc/player/(.*)",
       "destination": "/dash-vmc/#dreams",
       "permanent": true
     }
