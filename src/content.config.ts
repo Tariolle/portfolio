@@ -16,7 +16,8 @@ const work = defineCollection({
       // Not displayed: source notes for the description (dates, figures).
       details: z.array(z.string()).default([]),
       // The first link is the title link.
-      links: z.array(z.object({ label: z.string().min(1), href: z.url() })).default([]),
+      // Full URLs for other sites, or a path on this site such as "/dash-vmc/".
+      links: z.array(z.object({ label: z.string().min(1), href: z.union([z.url(), z.string().regex(/^\/(?!\/)/)]) })).default([]),
       // GitHub "owner/name". scripts/update-stars.mjs refreshes `stars` daily.
       repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/).optional(),
       stars: z.number().int().nonnegative().optional(),

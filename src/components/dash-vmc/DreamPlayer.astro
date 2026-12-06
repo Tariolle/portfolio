@@ -1,0 +1,781 @@
+---
+import { dashVmc } from "../../data/dash-vmc";
+import wasted from "../../assets/dash-vmc/wasted.png";
+
+// Plays the world model in the browser. Nothing is downloaded until the visitor asks:
+// the model files come from the project's GitHub Pages site and the runtime from a CDN.
+---
+
+<div class="player" data-dream-player data-model-base={dashVmc.modelBaseUrl}>
+  <div class="stage" data-stage tabindex="0" role="group" aria-label="Dream player. Hold Space to jump.">
+    <canvas width="64" height="64" role="img" aria-label="Dream frame predicted by the world model" data-frame></canvas>
+    <canvas class="previous" width="64" height="64" aria-hidden="true" data-previous hidden></canvas>
+
+    <div class="stage-layer stage-cover" data-layer="cover">
+      <button class="load" type="button" data-load>Load the world model</button>
+      <p>About {dashVmc.download.megabytes} MB, downloaded once and cached by your browser. Runs on your device.</p>
+    </div>
+
+    <div class="stage-layer" data-layer="loading" hidden>
+      <p class="stage-title" data-loading-title>Checking your browser</p>
+      <div class="meter" aria-hidden="true"><span data-meter></span></div>
+      <p class="stage-detail" data-loading-detail></p>
+    </div>
+
+    <div class="stage-layer stage-layer--wasted" data-layer="wasted" hidden>
+      <img class="wasted" src={wasted.src} width={wasted.width} height={wasted.height} alt="Wasted" />
+    </div>
+
+    <div class="stage-layer stage-layer--countdown" data-layer="countdown" hidden>
+      <p class="countdown" data-countdown-number aria-hidden="true"></p>
+    </div>
+
+    <div class="stage-layer" data-layer="error" hidden>
+      <p class="stage-title">The model could not start in this browser</p>
+      <p class="stage-detail" data-error-detail></p>
+      <button class="control" type="button" data-reload>Reload the page</button>
+    </div>
+  </div>
+
+  <div class="panel" data-panel inert>
+    <fieldset class="pilot">
+      <legend>Who plays</legend>
+      <label><input type="radio" name="dream-pilot" value="model" data-pilot checked /> The trained agent</label>
+      <label><input type="radio" name="dream-pilot" value="you" data-pilot /> You</label>
+    </fieldset>
+
+    <div class="controls" aria-label="Playback">
+      <button class="control" type="button" data-play>Play</button>
+      <button class="control" type="button" data-step>Step</button>
+      <button class="control" type="button" data-restart>Restart</button>
+    </div>
+
+    <div class="controls seeds" aria-label="Dream">
+      <button class="control" type="button" data-seed="-1" aria-label="Previous dream">←</button>
+      <span data-seed-label>Dream 1</span>
+      <button class="control" type="button" data-seed="1" aria-label="Next dream">→</button>
+    </div>
+
+    <button class="jump" type="button" data-jump aria-pressed="false">Hold to jump</button>
+
+    <dl class="readout">
+      <div><dt>Step</dt><dd data-readout="step">0</dd></div>
+      <div><dt>Action</dt><dd data-readout="action">Idle</dd></div>
+      <div><dt>Death probability</dt><dd data-readout="death">0%</dd></div>
+      <div><dt>Frame time</dt><dd data-readout="latency">–</dd></div>
+      <div><dt>Runs on</dt><dd data-readout="backend">–</dd></div>
+    </dl>
+
+    <p class="keys">
+      <kbd>Space</kbd> jump · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>N</kbd> next dream
+    </p>
+  </div>
+
+  <p class="sr-only" aria-live="polite" data-announce></p>
+</div>
+
+<script>
+  import type { MainToWorkerMessage, WorkerToMainMessage } from "../../lib/dream-player/protocol";
+
+  type Layer = "cover" | "loading" | "wasted" | "countdown" | "error" | null;
+  type FrameMessage = Extract<WorkerToMainMessage, { type: "frame" }>;
+
+  const JUMP_KEYS = new Set(["Space", "ArrowUp"]);
+  const FRAME_SIZE = 64;
+  // After a collision, whoever pilots: the frozen frame shows "Wasted", then dissolves into the
+  // next dream's first frame during a 3-2-1 countdown, so a human can time the first jump.
+  // Switching dreams by hand skips the countdown when the agent pilots.
+  const DEATH_HOLD_MS = 1200;
+  const COUNT_FROM = 3;
+  const COUNT_STEP_MS = 600;
+  const DISSOLVE_MS = { countdown: 700, instant: 450 };
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function fileLabel(file: string): string {
+    const part = /^world\.weights\.(\d+)\.bin$/.exec(file);
+    if (part) return `World model, part ${Number(part[1]) + 1}`;
+    const labels: Record<string, string> = {
+      "manifest.json": "Manifest",
+      "world.onnx": "World model",
+      "decoder.onnx": "Frame decoder",
+      "controller.onnx": "Trained agent",
+      "seeds.bin": "Starting frames",
+    };
+    return labels[file] ?? file;
+  }
+
+  const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+  function setupPlayer(root: HTMLElement) {
+    const $ = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+    const stage = $<HTMLElement>("[data-stage]");
+    const canvas = $<HTMLCanvasElement>("[data-frame]");
+    const context = canvas.getContext("2d", { alpha: false });
+    const previous = $<HTMLCanvasElement>("[data-previous]");
+    const previousContext = previous.getContext("2d", { alpha: false });
+    let dissolve: Animation[] = [];
+    const panel = $<HTMLElement>("[data-panel]");
+    const layers = root.querySelectorAll<HTMLElement>("[data-layer]");
+    const playButton = $<HTMLButtonElement>("[data-play]");
+    const stepButton = $<HTMLButtonElement>("[data-step]");
+    const jumpButton = $<HTMLButtonElement>("[data-jump]");
+    const pilotInputs = root.querySelectorAll<HTMLInputElement>("[data-pilot]");
+    const seedLabel = $<HTMLElement>("[data-seed-label]");
+    const meter = $<HTMLElement>("[data-meter]");
+    const readout = (name: string) => $<HTMLElement>(`[data-readout="${name}"]`);
+    const announce = (text: string) => ($<HTMLElement>("[data-announce]").textContent = text);
+
+    let worker: Worker | undefined;
+    let ready = false;
+    let playing = false;
+    let ended = false;
+    let agentPlays = true;
+    let hasAgent = false;
+    let seedIndex = 0;
+    let seedCount = 1;
+    let nextDreamTimer: number | undefined;
+    let inView = true;
+    let lastFrame: Uint8ClampedArray<ArrayBuffer> | undefined;
+    // Each dream start gets a token; a newer start cancels the older one's morph and countdown.
+    let startToken = 0;
+    let pendingStart: { token: number; afterDeath: boolean } | undefined;
+    let counting = false;
+    const held = new Set<string>();
+
+    const send = (message: MainToWorkerMessage) => worker?.postMessage(message);
+    const canAutoplay = () => inView && !document.hidden;
+
+    const showLayer = (name: Layer) => {
+      layers.forEach((layer) => (layer.hidden = layer.dataset.layer !== name));
+    };
+
+    const syncControls = () => {
+      playButton.textContent = playing ? "Pause" : "Play";
+      playButton.disabled = counting;
+      stepButton.disabled = !ready || playing || ended || counting;
+      jumpButton.disabled = !ready || ended;
+      pilotInputs.forEach((input) => {
+        input.checked = (input.value === "model") === agentPlays;
+        input.disabled = input.value === "model" && !hasAgent;
+      });
+      root.toggleAttribute("data-agent", agentPlays);
+    };
+
+    const jumping = () => held.size > 0;
+
+    const setHeld = (source: string, isHeld: boolean) => {
+      // Releases always count, so the button never stays pressed; new presses wait for a dream.
+      if (isHeld && (!ready || ended)) return;
+      if (isHeld && agentPlays) setAgent(false);
+      if (isHeld) held.add(source);
+      else held.delete(source);
+      root.toggleAttribute("data-jumping", jumping());
+      jumpButton.setAttribute("aria-pressed", String(jumping()));
+      send({ type: "set-action", held: jumping() });
+      // A jump while paused resumes the dream, so taking over is one gesture. While a dream is
+      // loading or counting down, the key is only held, so the dream starts with it pressed.
+      if (jumping() && !playing && !counting && !pendingStart) send({ type: "play" });
+    };
+
+    const releaseAll = () => {
+      if (held.size === 0) return;
+      held.clear();
+      root.removeAttribute("data-jumping");
+      jumpButton.setAttribute("aria-pressed", "false");
+      send({ type: "set-action", held: false });
+    };
+
+    const setAgent = (enabled: boolean) => {
+      agentPlays = enabled && hasAgent;
+      if (agentPlays) releaseAll();
+      send({ type: "set-ai", enabled: agentPlays });
+      syncControls();
+    };
+
+    const paint = (pixels: Uint8ClampedArray<ArrayBuffer>) => {
+      context?.putImageData(new ImageData(pixels, FRAME_SIZE, FRAME_SIZE), 0, 0);
+      lastFrame = pixels;
+    };
+
+    // Loads a dream paused on its first frame; beginDream() takes over when that frame arrives.
+    const selectSeed = (index: number, afterDeath = false) => {
+      if (!ready) return;
+      window.clearTimeout(nextDreamTimer);
+      seedIndex = ((index % seedCount) + seedCount) % seedCount;
+      ended = false;
+      counting = false;
+      if (!afterDeath) releaseAll();
+      showLayer(null);
+      seedLabel.textContent = `Dream ${seedIndex + 1} of ${seedCount}`;
+      pendingStart = { token: ++startToken, afterDeath };
+      send({ type: "reset", seedIndex, autoplay: false, resetId: startToken });
+      syncControls();
+    };
+
+    // Cross-fades from the last frame shown to the new one: the old frame, on its own canvas,
+    // fades out while both blur and sharpen again. CSS filters run on the compositor, so the
+    // dissolve stays smooth while the worker computes the next frames.
+    const startDissolve = (from: Uint8ClampedArray<ArrayBuffer>, ms: number) => {
+      dissolve.forEach((animation) => animation.cancel());
+      previousContext?.putImageData(new ImageData(from, FRAME_SIZE, FRAME_SIZE), 0, 0);
+      previous.hidden = false;
+      const blur = `${Math.round(stage.clientWidth * 0.03)}px`;
+      const timing = { duration: ms, easing: "ease-in-out" };
+      dissolve = [
+        previous.animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: `blur(${blur})` }], timing),
+        canvas.animate([{ filter: `blur(${blur})` }, { filter: "blur(0)" }], timing),
+      ];
+      dissolve[0]?.finished.then(() => (previous.hidden = true), () => undefined);
+    };
+
+    // Shows the dream's first frame through a dissolve. After a collision, or when a human
+    // pilots, a countdown runs first; otherwise the agent starts playing right away.
+    const beginDream = (token: number, afterDeath: boolean, first: Uint8ClampedArray<ArrayBuffer>) => {
+      const from = lastFrame;
+      const countdown = afterDeath || !agentPlays;
+      // The reset cleared the worker's input; restore any jump held through the transition.
+      send({ type: "set-action", held: jumping() });
+      paint(first);
+      if (from && !reducedMotion.matches) startDissolve(from, DISSOLVE_MS[countdown ? "countdown" : "instant"]);
+      if (!countdown) {
+        if (canAutoplay()) send({ type: "play" });
+        return;
+      }
+      const totalMs = COUNT_FROM * COUNT_STEP_MS;
+      const number = $<HTMLElement>("[data-countdown-number]");
+      counting = true;
+      showLayer("countdown");
+      announce("Get ready.");
+      syncControls();
+
+      const startedAt = performance.now();
+      const tick = (now: number) => {
+        if (token !== startToken) return;
+        const elapsed = now - startedAt;
+        number.textContent = String(Math.max(1, COUNT_FROM - Math.floor(elapsed / COUNT_STEP_MS)));
+        if (elapsed < totalMs) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        counting = false;
+        showLayer(null);
+        syncControls();
+        if (canAutoplay()) send({ type: "play" });
+      };
+      requestAnimationFrame(tick);
+    };
+
+    const togglePlayback = () => {
+      if (!ready || counting) return;
+      if (ended) selectSeed(seedIndex);
+      else send({ type: playing ? "pause" : "play" });
+    };
+
+    const drawFrame = (message: FrameMessage) => {
+      // A frame computed before the latest reset belongs to a dream the visitor already left.
+      if (message.resetId !== startToken) return;
+      const pixels = new Uint8ClampedArray(message.pixels);
+      if (pendingStart && message.step === 0) {
+        const { token, afterDeath } = pendingStart;
+        pendingStart = undefined;
+        beginDream(token, afterDeath, pixels);
+      } else {
+        paint(pixels);
+      }
+      readout("step").textContent = String(message.step);
+      readout("action").textContent = message.action === 1 ? "Jump" : "Idle";
+      readout("death").textContent = `${Math.round(message.deathProbability * 100)}%`;
+      readout("latency").textContent = message.latencyMs > 0 ? `${message.latencyMs.toFixed(0)} ms` : "–";
+      root.toggleAttribute("data-action-jump", message.action === 1);
+
+      if (message.ended) {
+        ended = true;
+        playing = false;
+        showLayer("wasted");
+        announce("The world model predicted a collision.");
+        syncControls();
+        nextDreamTimer = window.setTimeout(() => selectSeed(seedIndex + 1, true), DEATH_HOLD_MS);
+      }
+    };
+
+    const fail = (message: string) => {
+      ready = false;
+      playing = false;
+      counting = false;
+      pendingStart = undefined;
+      startToken += 1;
+      window.clearTimeout(nextDreamTimer);
+      worker?.terminate();
+      worker = undefined;
+      $<HTMLElement>("[data-error-detail]").textContent = message;
+      showLayer("error");
+      panel.inert = true;
+      announce("The model could not start.");
+    };
+
+    const onMessage = (message: WorkerToMainMessage) => {
+      switch (message.type) {
+        case "status":
+          if (["capability", "downloading", "initializing", "fallback", "warmup"].includes(message.phase)) {
+            $<HTMLElement>("[data-loading-title]").textContent = message.title;
+            showLayer("loading");
+          }
+          break;
+        case "progress": {
+          const share = message.total > 0 ? Math.min(1, message.loaded / message.total) : 0;
+          meter.style.transform = `scaleX(${share})`;
+          $<HTMLElement>("[data-loading-detail]").textContent =
+            `${fileLabel(message.file)} · ${megabytes(message.loaded)}${message.total > 0 ? ` of ${megabytes(message.total)}` : ""}`;
+          break;
+        }
+        case "ready":
+          ready = true;
+          hasAgent = message.hasController;
+          seedCount = message.seedCount;
+          readout("backend").textContent = message.backend === "webgpu" ? "Your GPU (WebGPU)" : "Your CPU (WebAssembly)";
+          panel.inert = false;
+          announce("The world model is ready. The trained agent is playing.");
+          setAgent(hasAgent);
+          selectSeed(message.seedIndex);
+          // Loading can take a while; take focus only if the visitor has not moved on.
+          if (canAutoplay() && (document.activeElement === document.body || root.contains(document.activeElement))) {
+            stage.focus({ preventScroll: true });
+          }
+          break;
+        case "frame":
+          drawFrame(message);
+          break;
+        case "playback":
+          if (message.resetId !== startToken) break;
+          playing = message.playing;
+          agentPlays = message.aiEnabled;
+          syncControls();
+          break;
+        case "warning":
+          break;
+        case "error":
+          fail(message.message);
+          break;
+      }
+    };
+
+    const load = () => {
+      if (worker) return;
+      worker = new Worker(new URL("../../lib/dream-player/dream-worker.ts", import.meta.url), {
+        type: "module",
+        name: "dashvmc-dream",
+      });
+      worker.addEventListener("message", (event: MessageEvent<WorkerToMainMessage>) => onMessage(event.data));
+      worker.addEventListener("error", (event) => fail(event.message || "The model stopped unexpectedly."));
+      showLayer("loading");
+      send({ type: "init", modelBaseUrl: root.dataset.modelBase ?? "" });
+    };
+
+    $<HTMLButtonElement>("[data-load]").addEventListener("click", load);
+    $<HTMLButtonElement>("[data-reload]").addEventListener("click", () => window.location.reload());
+    playButton.addEventListener("click", togglePlayback);
+    stepButton.addEventListener("click", () => send({ type: "step" }));
+    $<HTMLButtonElement>("[data-restart]").addEventListener("click", () => selectSeed(seedIndex));
+    root.querySelectorAll<HTMLButtonElement>("[data-seed]").forEach((button) => {
+      button.addEventListener("click", () => selectSeed(seedIndex + Number(button.dataset.seed)));
+    });
+    pilotInputs.forEach((input) => input.addEventListener("change", () => setAgent(input.value === "model")));
+
+    // Hold to jump: the jump button, or a press anywhere on the frame.
+    const holdTargets: [HTMLElement, string][] = [[jumpButton, "button"], [stage, "stage"]];
+    for (const [target, prefix] of holdTargets) {
+      target.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || !ready) return;
+        event.preventDefault();
+        target.setPointerCapture(event.pointerId);
+        stage.focus({ preventScroll: true });
+        setHeld(`${prefix}:${event.pointerId}`, true);
+      });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+        target.addEventListener(type, (event) => setHeld(`${prefix}:${event.pointerId}`, false));
+      }
+    }
+
+    // Keys only act while focus is inside the player, so Space still scrolls the rest of the page.
+    root.addEventListener("keydown", (event) => {
+      if (!ready) return;
+      if (JUMP_KEYS.has(event.code)) {
+        const onOtherControl = event.target instanceof HTMLButtonElement && event.target !== jumpButton;
+        if (onOtherControl || event.target instanceof HTMLInputElement) return;
+        event.preventDefault();
+        if (!event.repeat) setHeld(`key:${event.code}`, true);
+        return;
+      }
+      if (event.repeat || event.target instanceof HTMLInputElement) return;
+      const actions: Record<string, () => void> = {
+        KeyP: togglePlayback,
+        KeyR: () => selectSeed(seedIndex),
+        KeyN: () => selectSeed(seedIndex + 1),
+      };
+      const action = actions[event.code];
+      if (action) {
+        event.preventDefault();
+        action();
+      }
+    });
+    root.addEventListener("keyup", (event) => {
+      if (JUMP_KEYS.has(event.code)) setHeld(`key:${event.code}`, false);
+    });
+
+    // Pause when the visitor leaves: another tab, another window, or scrolled away.
+    window.addEventListener("blur", releaseAll);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && playing) send({ type: "pause" });
+    });
+    new IntersectionObserver((entries) => {
+      // Several updates can arrive at once; the last one is current.
+      inView = entries.at(-1)?.isIntersecting ?? false;
+      if (!inView && playing) send({ type: "pause" });
+    }, { threshold: 0.2 }).observe(stage);
+
+    showLayer("cover");
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-dream-player]").forEach(setupPlayer);
+</script>
+
+<style>
+/* The stage is sized to fit the screen under the section heading, so the whole dream and its
+   controls are visible at once after following a link to #dreams. */
+.player {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: auto minmax(16rem, 26rem);
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+  justify-content: start;
+}
+
+.stage {
+  --fit: max(20rem, 100svh - var(--header-height) - 15rem);
+  position: relative;
+  width: min(60cqi, var(--fit));
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #000;
+  outline-offset: 4px;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage:focus-visible {
+  outline: 2px solid var(--signal);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* The ring marks frames where the jump key is held, by the visitor or the agent. */
+.player[data-action-jump] .stage::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.previous {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.previous[hidden] {
+  display: none;
+}
+
+.stage-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  background: color-mix(in srgb, #000 72%, transparent);
+  text-align: center;
+}
+
+.stage-layer[hidden] {
+  display: none;
+}
+
+.stage-cover {
+  background: transparent;
+}
+
+.stage-layer p {
+  max-width: 26rem;
+  margin: 0;
+}
+
+.stage-cover p,
+.stage-detail {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.stage-title {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+/* Light scrims: the frozen frame and the dissolve stay visible behind them. */
+.stage-layer--wasted {
+  background: color-mix(in srgb, #000 45%, transparent);
+  pointer-events: none;
+}
+
+.wasted {
+  width: min(78%, 30rem);
+  height: auto;
+  animation: wasted-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes wasted-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.stage-layer--countdown {
+  align-content: center;
+  background: color-mix(in srgb, #000 30%, transparent);
+  pointer-events: none;
+}
+
+.countdown {
+  font-size: clamp(4rem, 12vw, 7.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.load {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.load:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.meter {
+  width: min(16rem, 70%);
+  height: 4px;
+  background: var(--line-strong);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  transition: opacity 300ms ease;
+}
+
+.panel[inert] {
+  opacity: 0.45;
+}
+
+.pilot {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pilot legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.pilot label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.pilot input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seeds span {
+  min-width: 8.5rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.control {
+  min-width: 2.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.jump {
+  min-height: 3.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.jump[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #000;
+}
+
+.jump:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.readout div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.readout div:nth-child(odd) {
+  padding-right: 1rem;
+}
+
+.readout div:nth-child(even) {
+  padding-left: 1rem;
+  border-left: 1px solid var(--line);
+}
+
+.readout div:last-child {
+  grid-column: 1 / -1;
+  padding-inline: 0;
+  border-left: 0;
+}
+
+dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.player[data-action-jump] [data-readout="action"] {
+  color: var(--accent);
+}
+
+.keys {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+
+kbd {
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .player {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    width: min(100cqi, var(--fit));
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+</style>

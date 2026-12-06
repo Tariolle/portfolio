@@ -61,8 +61,9 @@ const { src, poster, label, title, preload = "none" } = Astro.props;
     });
 
     new IntersectionObserver(
-      ([entry]) => {
-        inView = entry?.isIntersecting ?? false;
+      (entries) => {
+        // Several updates can arrive at once (e.g. after a jump to an anchor); the last is current.
+        inView = entries.at(-1)?.isIntersecting ?? false;
         if (inView && !userPaused) play();
         if (!inView) video.pause();
       },

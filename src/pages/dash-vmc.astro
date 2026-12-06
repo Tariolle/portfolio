@@ -1,0 +1,80 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Footer from "../components/Footer.astro";
+import Citation from "../components/dash-vmc/Citation.astro";
+import DreamFailures from "../components/dash-vmc/DreamFailures.astro";
+import DreamPlayer from "../components/dash-vmc/DreamPlayer.astro";
+import Hero from "../components/dash-vmc/Hero.astro";
+import LatencyChart from "../components/dash-vmc/LatencyChart.astro";
+import Method from "../components/dash-vmc/Method.astro";
+import Section from "../components/dash-vmc/Section.astro";
+import SurvivalChart from "../components/dash-vmc/SurvivalChart.astro";
+import { dashVmc, rolloutFidelity } from "../data/dash-vmc";
+---
+
+<BaseLayout
+  title={`${dashVmc.title}: learning to play Geometry Dash in imagination`}
+  description="DashVMC learns a world model from two hours of recorded Geometry Dash play, practices inside it, then plays the live game at 60 FPS. PTA workshop, NeurIPS 2026."
+  image="/images/og-dash-vmc.png"
+  surface="ink"
+>
+  <div class="dash-vmc">
+    <Hero />
+
+    <Section id="method" title="It practices in a world it learned from two hours of play">
+      <Method />
+    </Section>
+
+    <!-- #dreams is linked from the paper. -->
+    <Section
+      id="dreams"
+      title="Play inside the world model"
+      lede="Every frame below is predicted by the world model, running in your browser. Watch the trained agent, or take over and hold to jump."
+    >
+      <DreamPlayer />
+    </Section>
+
+    <Section
+      id="results"
+      title="Practice in imagination made the agent survive longer in the live game"
+      lede="On all five levels, the action model lasted longer after practicing in the world model than when it only imitated recorded play, including a level it never saw during training."
+    >
+      <SurvivalChart />
+    </Section>
+
+    <Section id="speed" title="Fast enough to play at 60 FPS">
+      <LatencyChart />
+    </Section>
+
+    <Section
+      id="limits"
+      title="What the dreams get wrong"
+      lede={`Dreams follow the real level for about one screen of travel, ${rolloutFidelity.screenSteps} steps: image fidelity falls from ${rolloutFidelity.oneStepDb.toFixed(1)} dB after one step to ${rolloutFidelity.oneScreenDb.toFixed(1)} dB after ${rolloutFidelity.screenSteps}. Past that, the model invents the level. Some continuations stay coherent; others break like this.`}
+    >
+      <DreamFailures />
+    </Section>
+
+    <Section id="cite" title="Cite this work">
+      <Citation />
+    </Section>
+  </div>
+
+  <Footer />
+
+  <script is:inline>
+    // Links to the previous version of this page used other section anchors.
+    (() => {
+      const moved = { "#play-dream": "#dreams", "#story": "#method", "#architecture": "#method" };
+      const target = moved[location.hash];
+      if (target) location.replace(target);
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+/* DashVMC's single accent marks the agent after practice: in the charts and in the player. */
+.dash-vmc {
+  --accent: #28d4ee;
+  padding-bottom: clamp(4rem, 8vw, 7.5rem);
+}
+</style>

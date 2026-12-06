@@ -47,6 +47,20 @@
   color-scheme: light;
 }
 
+/* A page on the ink surface (BaseLayout surface="ink") swaps the paper tokens for their ink
+   counterparts, so shared components such as the header and buttons render dark unchanged. */
+:root[data-surface="ink"] {
+  --bg: var(--ink);
+  --bg-raised: var(--ink-raised);
+  --text: var(--on-ink);
+  --text-muted: var(--on-ink-muted);
+  --text-faint: var(--on-ink-faint);
+  --line: var(--ink-line);
+  --line-strong: var(--ink-line-strong);
+  --signal-on-paper: var(--signal-on-ink);
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {

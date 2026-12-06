@@ -1,0 +1,86 @@
+---
+import { getImage } from "astro:assets";
+import LoopVideo from "../LoopVideo.astro";
+import { dreamFailures } from "../../data/dash-vmc";
+
+const clips = await Promise.all(
+  dreamFailures.map(async (clip) => ({
+    ...clip,
+    posterSrc: (await getImage({ src: clip.poster, width: 384, format: "webp" })).src,
+  })),
+);
+---
+
+<ul class="failures">
+  {clips.map((clip) => (
+    <li>
+      <figure>
+        <div class="frame">
+          <LoopVideo src={clip.video} poster={clip.posterSrc} label={`${clip.label}: ${clip.detail}`} title={clip.label} />
+        </div>
+        <figcaption>
+          <strong>{clip.label}</strong>
+          <span>{clip.detail}</span>
+        </figcaption>
+      </figure>
+    </li>
+  ))}
+</ul>
+
+<style>
+.failures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+figure {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.frame {
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #000;
+}
+
+.frame :global(video) {
+  image-rendering: pixelated;
+}
+
+figcaption {
+  display: grid;
+  gap: 0.2rem;
+}
+
+figcaption strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+figcaption span {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Narrow screens: one clip per row, beside its caption, instead of an orphaned last tile. */
+@media (max-width: 900px) {
+  .failures {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  figure {
+    grid-template-columns: minmax(7rem, 2fr) 3fr;
+    align-items: center;
+    gap: 1rem;
+  }
+}
+</style>

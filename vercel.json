@@ -1,25 +1,48 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    { "source": "/dash-vmc", "destination": "/dash-vmc/", "permanent": true }
-  ],
-  "rewrites": [
-    { "source": "/dash-vmc/", "destination": "https://tariolle.github.io/dash-vmc/index.html" },
-    { "source": "/dash-vmc/:path+/", "destination": "https://tariolle.github.io/dash-vmc/:path+/index.html" },
-    { "source": "/dash-vmc/:path+", "destination": "https://tariolle.github.io/dash-vmc/:path+" }
+    {
+      "source": "/dash-vmc",
+      "destination": "/dash-vmc/",
+      "permanent": true
+    },
+    {
+      "source": "/dash-vmc/player",
+      "destination": "/dash-vmc/#dreams",
+      "permanent": true
+    },
+    {
+      "source": "/dash-vmc/player/:path*",
+      "destination": "/dash-vmc/#dreams",
+      "permanent": true
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     },
     {
       "source": "/_astro/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ]
 }

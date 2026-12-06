@@ -13,11 +13,11 @@ interface Props extends Omit<HTMLAttributes<"a">, "href"> {
   href: string;
   variant?: "outline" | "solid";
   size?: "sm" | "md";
-  arrow?: "up-right" | "right" | "none";
+  arrow?: "up-right" | "right" | "down" | "none";
 }
 
 const { href, variant = "outline", size = "md", arrow = "up-right", class: className, ...rest } = Astro.props;
-const glyphs = { "up-right": "↗", right: "→", none: "" } as const;
+const glyphs = { "up-right": "↗", right: "→", down: "↓", none: "" } as const;
 const external = /^https?:\/\//.test(href);
 ---
 
@@ -90,6 +90,10 @@ const external = /^https?:\/\//.test(href);
 
 .button:hover .button-arrow--right {
   transform: translateX(3px);
+}
+
+.button:hover .button-arrow--down {
+  transform: translateY(2px);
 }
 
 @media (max-width: 640px) {
